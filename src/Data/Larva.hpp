@@ -34,6 +34,7 @@
 #ifndef LARVA_HPP
 #define LARVA_HPP
 
+#include <limits>
 #include "Configuration/FIMTrack.hpp"
 
 #include <vector>
@@ -164,11 +165,11 @@ public:
         /**
          * @brief velosity
          */
-        double velosity;
+        double velosity = std::numeric_limits<double>::min(); // "undefined" marker
         /**
          * @brief acceleration
          */
-        double acceleration;
+        double acceleration = std::numeric_limits<double>::min(); // "undefined" marker
         /**
          * @brief distanceToLandmark
          */

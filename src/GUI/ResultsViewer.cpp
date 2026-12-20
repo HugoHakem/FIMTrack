@@ -34,6 +34,8 @@
 #include "ResultsViewer.hpp"
 #include "ui_ResultsViewer.h"
 #include <QRandomGenerator>
+#include <QCollator>
+#include <algorithm>
 
 ResultsViewer::ResultsViewer(QWidget *parent) :
     QDialog(parent),
@@ -493,7 +495,13 @@ bool ResultsViewer::loadImageFiles()
     mUndistFileName.clear();
     
     mFileNames = QFileDialog::getOpenFileNames(this, tr("Open Image Files"), "", QString::fromStdString(StringConstats::fileFormats));
-    mFileNames.sort();
+    // same natural ordering as MainGUI::on_btnLoad_clicked, so images match the tracks
+    QCollator col;
+    col.setNumericMode(true);
+    col.setCaseSensitivity(Qt::CaseInsensitive);
+    std::sort(mFileNames.begin(), mFileNames.end(), [&](const QString& a, const QString& b) {
+        return col.compare(a, b) < 0;
+    });
     
     return !mFileNames.isEmpty();
 }

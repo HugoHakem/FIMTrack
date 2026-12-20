@@ -397,13 +397,25 @@ void MainGUI::setupBaseGUIElements(bool enable)
 
 void MainGUI::on_btnPreview_clicked()
 {
-    if(this->ui->treeView->currentItem()->parent())
+    QTreeWidgetItem* item = this->ui->treeView->currentItem();
+    
+    // without a selected image, preview the first image of the selected (or first) job
+    if(!item)
     {
-        QString path = this->ui->treeView->currentItem()->parent()->text(this->ui->treeView->currentColumn());
-        path.append("/");
-        path.append(this->ui->treeView->currentItem()->text(this->ui->treeView->currentColumn()));
-        this->showImage(path);
+        item = this->ui->treeView->topLevelItem(0);
     }
+    if(item && !item->parent())
+    {
+        item = item->child(0);
+    }
+    if(!item)
+    {
+        this->showMessage("No image to preview: load a job first");
+        return;
+    }
+    
+    // column 1 holds the directory (job) respectively the file name (image)
+    this->showImage(item->parent()->text(1) + "/" + item->text(1));
 }
 
 void MainGUI::previewTrackingImageSlot(cv::Mat img)
@@ -561,9 +573,8 @@ void MainGUI::on_actionLoad_Camera_Setting_triggered()
                 this->ui->labelCameraParameter->setText("Cameraparameter Loaded");
             }
             emit loadCameraParameter(file);
+            CameraParameter::File = file;
         }
-        
-        CameraParameter::File = file;
     }
     catch(...)
     {

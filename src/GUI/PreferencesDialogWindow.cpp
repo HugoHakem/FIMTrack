@@ -75,7 +75,6 @@ void PreferencesDialogWindow::on_btnLoadCameraParameter_clicked()
     if(!file.isNull() && !file.isEmpty())
     {
         this->ui->labelCameraParameter->setText(file);
-        this->ui->doubleSpinBoxCameraParameterFSP->setEnabled(false);
         this->ui->doubleSpinBoxCameraParameterScaleFactor->setEnabled(false);
         emit loadCameraParameter(file);
     }
@@ -174,7 +173,6 @@ void PreferencesDialogWindow::setParameters()
     this->ui->doubleSpinBoxCameraParameterFSP->setValue(CameraParameter::dFPS);
     this->ui->doubleSpinBoxCameraParameterScaleFactor->setValue(CameraParameter::dScaleFactor);
     
-    this->ui->doubleSpinBoxCameraParameterFSP->setEnabled(CameraParameter::File.isEmpty());
     this->ui->doubleSpinBoxCameraParameterScaleFactor->setEnabled(CameraParameter::File.isEmpty());
     
     /* Background Substraction Parameters */
