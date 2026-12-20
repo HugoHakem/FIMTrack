@@ -57,7 +57,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com).
 - A late click on *Stop* also stopped the next tracking run.
 - The frame rate (FPS) could not be changed after loading a camera calibration.
 - Cancelling *Load Camera Setting* discarded the current calibration.
-- macOS: Cmd+A did not select all images in the file windows.
+- macOS: Cmd+A did not work in the file windows. It may still select only a part of a long list, so FIMTrack now
+  asks whether to load the whole sequence if only a part of it was selected.
 
 ### Known limitations
 - For image sequences, set the FPS in the preferences (default 10) to that of your recording. Check it

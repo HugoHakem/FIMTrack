@@ -96,7 +96,7 @@ private slots:
     
     void loadAllResults();
     bool loadImageFiles();
-    QStringList findImages() const;
+    QStringList findImages(QString const& folder) const;
     bool loadYmlFile();
     void initUndistorer();
     void setupBaseGUIElements();

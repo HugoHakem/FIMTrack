@@ -73,6 +73,7 @@ class GuiTest : public QObject
     QList<QStringList> _files;      // queued answers for file dialogs
     QStringList   _texts;           // queued answers for text dialogs
     QStringList   _messages;        // message boxes seen
+    QMessageBox::StandardButton _answer = QMessageBox::Yes; // to yes/no questions
     int           _saves = 0;
     
     void answerDialogs()
@@ -105,7 +106,8 @@ class GuiTest : public QObject
             if (auto* d = qobject_cast<QMessageBox*>(w))
             {
                 _messages << d->text() + " " + d->informativeText();
-                if (auto* ok = d->button(QMessageBox::Ok)) ok->click(); else d->accept();
+                if (auto* yesNo = d->button(_answer)) yesNo->click();
+                else if (auto* ok = d->button(QMessageBox::Ok)) ok->click(); else d->accept();
                 return;
             }
         }
@@ -296,9 +298,34 @@ private slots:
         }
         
         MainGUI w;
+        auto* tree = find<QTreeWidget>(&w, "treeView");
+        _answer = QMessageBox::No;
         _files = {_images.mid(0, 10) + _images.mid(12, 10)};
         click(&w, "btnLoad");
         QTRY_VERIFY(_messages.join(' ').contains("About 2 images"));
+        QVERIFY(_messages.join(' ').contains(QString("selected 20 of the %1 images").arg(FRAMES)));
+        QCOMPARE(tree->topLevelItem(0)->childCount(), 20);
+        
+        _answer = QMessageBox::Yes;                             // only a part selected: load all, in the right order
+        for (QStringList const& part : {_images.mid(5, 10), _images.mid(7, 1)})
+        {
+            _files = {part};
+            click(&w, "btnLoad");
+            auto* job = tree->topLevelItem(tree->topLevelItemCount() - 1);
+            QCOMPARE(job->childCount(), FRAMES);
+            QCOMPARE(job->child(FRAMES - 1)->text(1), QFileInfo(_images.last()).fileName());
+        }
+        
+        QTemporaryDir dir;                                      // other recordings in the same folder stay out
+        for (char const* name : {"p1_001.png", "p1_002.png", "p1_003.png", "p2_001.png", "p2_002.png", "other.png", "p1_004.tif"})
+        {
+            QFile f(dir.filePath(name));
+            QVERIFY(f.open(QIODevice::WriteOnly));
+        }
+        QCOMPARE(MissingImages::wholeSequence({dir.filePath("p1_001.png"), dir.filePath("p1_003.png")}).size(), 3);
+        QCOMPARE(MissingImages::wholeSequence({dir.filePath("p2_002.png")}).size(), 2);
+        QVERIFY(MissingImages::wholeSequence({dir.filePath("p1_001.png"), dir.filePath("other.png")}).isEmpty());
+        QVERIFY(MissingImages::wholeSequence({dir.filePath("other.png")}).isEmpty());
     }
     
     void preview() // marks what tracking detects: moving larvae, but not the bright edge of the plate
@@ -556,16 +583,22 @@ private slots:
         QCOMPARE(find<QTabWidget>(&v, "larvaTabWidget")->count(), 5);
         
         ResultsViewer w;                                        // not found: the user selects them
-        _files = {{movedResults("lost", false)}, _images};
+        _files = {{movedResults("lost", false)}, _images.mid(3, 1)}; // one is enough
         click(&w, "pushButton_loadAllResults");
-        QVERIFY(_messages.join(' ').contains("select all of them"));
+        QVERIFY(_messages.join(' ').contains("Please select them"));
         QCOMPARE(find<QTabWidget>(&w, "larvaTabWidget")->count(), 5);
     }
     
     void wrongNumberOfImages()
     {
+        QStringList other;                                      // not the images of these results
+        for (int i = 0; i < 10; ++i)
+        {
+            other << _dir.filePath(QString("lost/other%1.png").arg(i));
+            QFile::copy(_images[i], other.last());
+        }
         ResultsViewer v;
-        _files = {{movedResults("lost", false)}, _images.mid(0, 10)};
+        _files = {{movedResults("lost", false)}, other};
         click(&v, "pushButton_loadAllResults");
         QTRY_VERIFY(_messages.join(' ').contains("does not fit"));
         QCOMPARE(find<QTabWidget>(&v, "larvaTabWidget")->count(), 0);

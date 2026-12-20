@@ -499,40 +499,38 @@ bool ResultsViewer::loadYmlFile()
     return true;
 }
 
-QStringList ResultsViewer::findImages() const
+QStringList ResultsViewer::findImages(QString const& folder) const
 {
-    // The output file lists the images in the order of the tracks. They may have been moved since,
-    // also from another system: then look next to the output file, and in the folder above it.
-    QDir const folder = QFileInfo(mYmlFileName).absoluteDir();
-    QStringList original, beside, above;
+    // the output file lists the images in the order of the tracks, maybe with paths of another system
+    QStringList files;
     for (std::string const& path : mImgPaths)
     {
         QString const file = QString::fromUtf8(path.c_str());
-        QString const name = file.section(QRegularExpression("[/\\\\]"), -1);
-        original << file;
-        beside   << folder.filePath(name);
-        above    << QDir::cleanPath(folder.filePath("../" + name));
+        files << (folder.isEmpty() ? file : QDir(folder).filePath(file.section(QRegularExpression("[/\\\\]"), -1)));
+        if (!QFileInfo(files.last()).isFile()) return QStringList();
     }
-    for (QStringList const& files : {original, above, beside})
-    {
-        if (!files.isEmpty() && std::all_of(files.begin(), files.end(), [](QString const& f) { return QFileInfo(f).isFile(); }))
-        {
-            return files;
-        }
-    }
-    return QStringList();
+    return files;
 }
 
 bool ResultsViewer::loadImageFiles()
 {
-    mFileNames = findImages();
+    // where they were during tracking, or if they were moved: in the folder above the output file, or next to it
+    QDir const folder = QFileInfo(mYmlFileName).absoluteDir();
+    for (QString const& f : {QString(), QDir::cleanPath(folder.filePath("..")), folder.path()})
+    {
+        mFileNames = findImages(f);
+        if (!mFileNames.isEmpty()) break;
+    }
     if (mFileNames.isEmpty())
     {
         QMessageBox::information(this, tr("Images not found"),
-                                 tr("The images of these results are not where they were during tracking. Please select all of them."));
+                                 tr("The images of these results are not where they were during tracking. Please select them."));
         mFileNames = QFileDialog::getOpenFileNames(this, tr("Open Image Files"), "", QString::fromStdString(StringConstats::fileFormats));
         // same natural ordering as MainGUI::on_btnLoad_clicked, so images match the tracks
         NaturalSort::sort(mFileNames);
+        // one image is enough to know the folder
+        QStringList const all = mFileNames.isEmpty() ? mFileNames : findImages(QFileInfo(mFileNames[0]).absolutePath());
+        if (!all.isEmpty()) mFileNames = all;
     }
     
     bool const complete = !mFileNames.isEmpty() && mFileNames.size() == static_cast<int>(mImgPaths.size());

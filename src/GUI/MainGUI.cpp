@@ -162,6 +162,15 @@ void MainGUI::on_btnLoad_clicked()
     
     if(!fileNames.isEmpty())
     {
+        // file windows, in particular that of macOS, may select only a part of a long list
+        QStringList const all = MissingImages::wholeSequence(fileNames);
+        if (all.size() > fileNames.size()
+            && QMessageBox::question(this, tr("Load all images?"),
+                                     tr("You selected %1 of the %2 images of this sequence. Load all of them?").arg(fileNames.size()).arg(all.size()),
+                                     QMessageBox::Yes | QMessageBox::No, QMessageBox::Yes) == QMessageBox::Yes)
+        {
+            fileNames = all;
+        }
         NaturalSort::sort(fileNames);
         this->_fileNames = fileNames;
         this->updateTreeViewer();

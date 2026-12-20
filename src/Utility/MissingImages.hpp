@@ -37,6 +37,7 @@
 #include <algorithm>
 
 #include <QCoreApplication>
+#include <QDir>
 #include <QFileInfo>
 #include <QRegularExpression>
 #include <QStringList>
@@ -48,6 +49,52 @@
  */
 namespace MissingImages
 {
+    /**
+     * All images in the folder that belong to the same sequence as the selected ones: their names differ only in the
+     * number that counts (the last one, if a single file is selected). Empty if the selection isn't a single sequence.
+     */
+    inline QStringList wholeSequence(QStringList const& selected)
+    {
+        if (selected.isEmpty()) return QStringList();
+        static QRegularExpression const number("\\d+(?:\\.\\d+)?");
+        struct Name { QString text; QStringList numbers; };
+        auto const parse = [](QFileInfo const& file) {
+            Name n{file.completeBaseName(), {}};
+            auto it = number.globalMatch(n.text);
+            while (it.hasNext()) n.numbers << it.next().captured();
+            n.text.replace(number, "#");
+            n.text += "." + file.suffix();
+            return n;
+        };
+        QFileInfo const firstFile(selected[0]);
+        Name const first = parse(firstFile);
+        int counter = -1;
+        for (QString const& file : selected)
+        {
+            QFileInfo const info(file);
+            Name const n = parse(info);
+            if (info.absolutePath() != firstFile.absolutePath() || n.text != first.text || n.numbers.size() != first.numbers.size()) return QStringList();
+            for (int i = 0; i < n.numbers.size(); ++i)
+            {
+                if (n.numbers[i] == first.numbers[i]) continue;
+                if (counter >= 0 && counter != i) return QStringList(); // such as a date and a time
+                counter = i;
+            }
+        }
+        if (counter < 0) counter = first.numbers.size() - 1;
+        if (counter < 0) return QStringList();
+        
+        QStringList all;
+        for (QFileInfo const& info : firstFile.absoluteDir().entryInfoList(QDir::Files))
+        {
+            Name n = parse(info);
+            if (n.text != first.text || n.numbers.size() != first.numbers.size()) continue;
+            n.numbers[counter] = first.numbers[counter];
+            if (n.numbers == first.numbers) all << info.absoluteFilePath();
+        }
+        return all;
+    }
+    
     /** Description of the gaps, or an empty text if there are none or the names don't tell. The files must be in order. */
     inline QString warning(QStringList const& files)
     {
