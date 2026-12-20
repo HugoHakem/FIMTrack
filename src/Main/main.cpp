@@ -32,12 +32,101 @@
  *****************************************************************************/
 
 #include "GUI/MainGUI.hpp"
+#include "Control/Tracker.hpp"
+#include "Control/Undistorter.hpp"
+#include "Configuration/TrackerConfig.hpp"
+#include "Utility/NaturalSort.hpp"
+
 #include <QApplication>
+#include <QCommandLineParser>
+#include <QDir>
+#include <QIcon>
+
+#include <algorithm>
+#include <cstring>
+#include <iostream>
+
+namespace
+{
+
+/**
+ * Tracks one folder of images without opening a window ("FIMTrack --track <folder>").
+ * Uses the same Tracker as the GUI; results go to <folder>/output_<date>_<time>/.
+ */
+int trackFolder(QCommandLineParser const& args)
+{
+    QDir const dir(args.value("track"));
+    QStringList files = dir.entryList({"*.tif", "*.tiff", "*.png", "*.jpg", "*.jpeg", "*.bmp"}, QDir::Files);
+    if (files.isEmpty())
+    {
+        std::cerr << "No images found in " << args.value("track").toStdString() << std::endl;
+        return 1;
+    }
+    
+    // natural ordering, as in the GUI ("2.00 s.tif" before "10.00 s.tif")
+    NaturalSort::sort(files);
+    
+    std::vector<std::string> paths;
+    for (QString const& file : files)
+    {
+        paths.push_back(QtOpencvCore::qstr2str(dir.absoluteFilePath(file)));
+    }
+    
+    bool ok[4];
+    GeneralParameters::iGrayThreshold = args.value("gray").toInt(&ok[0]);
+    GeneralParameters::iMinLarvaeArea = args.value("min-area").toInt(&ok[1]);
+    GeneralParameters::iMaxLarvaeArea = args.value("max-area").toInt(&ok[2]);
+    CameraParameter::dFPS             = args.value("fps").toDouble(&ok[3]);
+    if (!std::all_of(ok, ok + 4, [](bool b) { return b; }) || CameraParameter::dFPS <= 0)
+    {
+        std::cerr << "--gray, --min-area, --max-area and --fps need numeric values" << std::endl;
+        return 1;
+    }
+    GeneralParameters::bShowTrackingProgress = false;
+    BackgroundSubstraction::bEnabled = !args.isSet("no-background");
+    
+    std::cout << "Tracking " << paths.size() << " images at " << CameraParameter::dFPS << " fps" << std::endl;
+    Tracker tracker;
+    tracker.startTrackingSlot({paths}, false, Undistorter(), nullptr);
+    std::cout << "Done" << std::endl;
+    return 0;
+}
+
+}
 
 int main(int argc, char *argv[])
 {    
+    bool const headless = std::any_of(argv + 1, argv + argc, [](char const* a) {
+        return std::strncmp(a, "--track", 7) == 0 || std::strcmp(a, "--help") == 0 || std::strcmp(a, "--version") == 0;
+    });
+    if (headless && !qEnvironmentVariableIsSet("QT_QPA_PLATFORM"))
+    {
+        qputenv("QT_QPA_PLATFORM", "offscreen"); // also works on machines without a display
+    }
+    
     QApplication a(argc, argv);
     a.addLibraryPath(QCoreApplication::applicationDirPath ()+"/plugins");
+    QApplication::setApplicationName("FIMTrack");
+    QApplication::setApplicationVersion(FIMTRACK_VERSION);
+    QApplication::setWindowIcon(QIcon(":/app/fimtrack.png"));
+    
+    if (headless)
+    {
+        QCommandLineParser args;
+        args.setApplicationDescription("Larval tracking for FIM images. Without options, the graphical interface opens.");
+        args.addHelpOption();
+        args.addVersionOption();
+        args.addOptions({
+            {"track",         "Track all images in <folder> without opening a window.", "folder"},
+            {"gray",          "Gray threshold (default 40).", "value", "40"},
+            {"min-area",      "Minimum larva area in pixels (default 200).", "pixels", "200"},
+            {"max-area",      "Maximum larva area in pixels (default 500).", "pixels", "500"},
+            {"fps",           "Frames per second of the recording (default 10).", "value", "10"},
+            {"no-background", "Skip background subtraction, for images that are already corrected."}
+        });
+        args.process(a);
+        return trackFolder(args);
+    }
     
     MainGUI w;
     w.show();

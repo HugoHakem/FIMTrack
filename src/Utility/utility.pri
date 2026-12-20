@@ -6,4 +6,5 @@ SOURCES += \
 HEADERS += \
     Utility/FileStorageUtility.hpp \
     Utility/qcustomplot.h \
+    Utility/NaturalSort.hpp \
     Utility/Plotter.hpp

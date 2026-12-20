@@ -37,7 +37,12 @@ Backgroundsubtractor::Backgroundsubtractor(std::vector<std::string> const& image
 {
     connect(this, SIGNAL(sendLogMessage(QString, LOGLEVEL)), Logger::getInstance(), SLOT(handleLogMessage(QString, LOGLEVEL)));
     
-    if (BackgroundSubstraction::bUseDefault)
+    if (!BackgroundSubstraction::bEnabled)
+    {
+        this->readImage(imagePaths.at(0), this->_backgroundImage);
+        this->_backgroundImage.setTo(0);
+    }
+    else if (BackgroundSubstraction::bUseDefault)
     {
         this->_stepSize = 1;
         this->generateBackgroundImage(imagePaths, undist);

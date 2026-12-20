@@ -5,7 +5,7 @@ if(APPLE AND NOT CMAKE_OSX_DEPLOYMENT_TARGET)
     set(CMAKE_OSX_DEPLOYMENT_TARGET "11.0" CACHE STRING "Minimum macOS version")
 endif()
 
-project(FIMTrack LANGUAGES CXX)
+project(FIMTrack VERSION 2.1.0 LANGUAGES CXX)
 
 # --- Configuration ---
 set(CMAKE_CXX_STANDARD 17)
@@ -24,8 +24,18 @@ if(OpenCV_VERSION_MAJOR LESS 5)
 endif()
 message(STATUS "OpenCV ${OpenCV_VERSION}: linking ${FIMTRACK_OPENCV_LIBS}")
 
-if(NOT EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/Utility/qcustomplot.cpp")
-    message(FATAL_ERROR "QCustomPlot 1.3.2 not found: place qcustomplot.h/.cpp in src/Utility/")
+# QCustomPlot 1.3.2: use the copy in src/Utility/ if there is one, otherwise download it
+set(QCUSTOMPLOT_DIR "${CMAKE_CURRENT_SOURCE_DIR}/Utility")
+set(QCUSTOMPLOT_SOURCES)
+if(NOT EXISTS "${QCUSTOMPLOT_DIR}/qcustomplot.cpp")
+    include(FetchContent)
+    FetchContent_Declare(qcustomplot
+        URL https://www.qcustomplot.com/release/1.3.2/QCustomPlot-source.tar.gz
+        URL_HASH SHA256=a3649824c6d2d08efb0b54629e6ffe4cc57fa08ad9eb9f39edbb0c30b9659b51
+    )
+    FetchContent_MakeAvailable(qcustomplot)
+    set(QCUSTOMPLOT_DIR "${qcustomplot_SOURCE_DIR}")
+    set(QCUSTOMPLOT_SOURCES "${QCUSTOMPLOT_DIR}/qcustomplot.cpp" "${QCUSTOMPLOT_DIR}/qcustomplot.h")
 endif()
 
 # --- Sources ---
@@ -55,8 +65,17 @@ file(GLOB_RECURSE HEADERS CONFIGURE_DEPENDS
 add_executable(FIMTrack
     ${SOURCES}
     ${HEADERS}
+    ${QCUSTOMPLOT_SOURCES}
     GUI/Icons.qrc
+    GUI/AppIcon.qrc
 )
+target_compile_definitions(FIMTrack PRIVATE FIMTRACK_VERSION="${PROJECT_VERSION}")
+if(WIN32)
+    # icon of the .exe file, and no console window behind the GUI
+    enable_language(RC)
+    target_sources(FIMTrack PRIVATE ../packaging/windows/fimtrack.rc)
+    set_target_properties(FIMTrack PROPERTIES WIN32_EXECUTABLE ON)
+endif()
 target_link_libraries(FIMTrack PRIVATE
     Qt5::Core
     Qt5::Gui
@@ -66,8 +85,24 @@ target_link_libraries(FIMTrack PRIVATE
 )
 target_include_directories(FIMTrack PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}
+    ${QCUSTOMPLOT_DIR}
     ${OpenCV_INCLUDE_DIRS}
 )
 
 # --- Install ---
 install(TARGETS FIMTrack RUNTIME DESTINATION bin)
+
+# --- Tests ---
+option(FIMTRACK_BUILD_TESTS "Build the automated GUI test" OFF)
+if(FIMTRACK_BUILD_TESTS)
+    enable_testing()
+    find_package(Qt5 REQUIRED COMPONENTS Test)
+    set(TEST_SOURCES ${SOURCES})
+    list(FILTER TEST_SOURCES EXCLUDE REGEX "Main/main\\.cpp$")
+    add_executable(gui_test ../tests/gui_test.cpp ${TEST_SOURCES} ${HEADERS} ${QCUSTOMPLOT_SOURCES} GUI/Icons.qrc GUI/AppIcon.qrc)
+    set_target_properties(gui_test PROPERTIES AUTOUIC_SEARCH_PATHS "${CMAKE_CURRENT_SOURCE_DIR}/GUI")
+    target_link_libraries(gui_test PRIVATE Qt5::Widgets Qt5::PrintSupport Qt5::Test ${FIMTRACK_OPENCV_LIBS})
+    target_include_directories(gui_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${QCUSTOMPLOT_DIR} ${OpenCV_INCLUDE_DIRS})
+    add_test(NAME gui COMMAND gui_test)
+    set_tests_properties(gui PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 300)
+endif()

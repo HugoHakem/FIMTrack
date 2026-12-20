@@ -58,6 +58,7 @@ void Tracker::startTrackingSlot(const std::vector<std::vector<std::string>>& mul
 
     _multiImgPaths = multiImgPaths;
     _showTrackingProgress = showProgress;
+    _stopTracking = false; // a late click on "Stop" must not stop the next run
 
     emit logMessageSignal("Start Tracking!", INFO);
 
@@ -97,6 +98,11 @@ void Tracker::startTrackingSlot(const std::vector<std::vector<std::string>>& mul
         uint numProcessed = track(imgPaths, bs, undist, ROIContainer);
 
         emit logMessageSignal(QString("Postprocessing and Storage of Tracking Results"), INFO);
+
+        if (_larvaeContainer.isEmpty())
+        {
+            emit logMessageSignal(QString("No larvae found: check the gray threshold and the larva areas"), WARNING);
+        }
 
         /****** Post-Tracking Steps ******/
         _larvaeContainer.interplolateLarvae();

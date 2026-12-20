@@ -179,7 +179,7 @@ public:
     
     void readLarvae(QString const& ymlFileName, 
                     std::vector<std::string> &imgPaths, 
-                    bool useUndist);
+                    bool& useUndist);
     
     QPair<QVector<uint>, QVector<uint> > getVisibleLarvaID(uint time);
     

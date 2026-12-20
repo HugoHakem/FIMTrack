@@ -108,6 +108,7 @@ namespace CameraParameter
 
 namespace BackgroundSubstraction 
 {
+    extern bool     bEnabled; // false: images are already background-corrected
     extern bool     bUseDefault;
     extern int      iFromImage;
     extern int      iOffset;

@@ -47,7 +47,7 @@ Larva* LarvaeContainer::createDefaultLarva(const uint timeStep)
 
 void LarvaeContainer::readLarvae(const QString &ymlFileName, 
                                  std::vector<std::string> &imgPaths, 
-                                 bool useUndist)
+                                 bool& useUndist)
 {
     InputGenerator::readOutputLarvae(QtOpencvCore::qstr2str(ymlFileName),
                                      this->mLarvae,
@@ -312,7 +312,7 @@ void LarvaeContainer::attachToLarva(const uint toLarvaID, const uint fromLarvaID
             }
             
             this->recalculateLarvaDistanceParameter(toLarvaID); 
-            this->recalculateLarvaVelocityAndAcceleration(toLarvaID);
+            this->recalculateLarvaVelocityAndAcceleration(indexToLarva);
             this->mLarvae.erase(this->mLarvae.begin() + indexFromLarva);
             emit sendRemovedResultLarvaID(fromLarvaID);
         }
@@ -335,8 +335,8 @@ bool LarvaeContainer::copyModel2PrevTimeStep(const uint larvaID, const uint curr
             }
             else
             {
-                this->updateGoPhaseIndicator(larvaID, timeSteps.at(i));
-                this->updateMovementDirection(larvaID, timeSteps.at(i));
+                this->updateGoPhaseIndicator(larvaIndex, timeSteps.at(i));
+                this->updateMovementDirection(larvaIndex, timeSteps.at(i));
             }
         }
         this->recalculateLarvaDistanceParameter(larvaID);
@@ -352,8 +352,8 @@ bool LarvaeContainer::copyModel2NextTimeStep(const uint larvaID, const uint curr
     if(this->getIndexOfLarva(larvaID, larvaIndex))
     {
         this->mLarvae[larvaIndex].parameters[currentTime + 1] = this->mLarvae[larvaIndex].parameters[currentTime];
-        this->updateGoPhaseIndicator(larvaID, currentTime + 1);
-        this->updateMovementDirection(larvaID, currentTime + 1);
+        this->updateGoPhaseIndicator(larvaIndex, currentTime + 1);
+        this->updateMovementDirection(larvaIndex, currentTime + 1);
         this->recalculateLarvaDistanceParameter(larvaID);
         this->recalculateLarvaVelocityAndAcceleration(larvaIndex);
         return true;
@@ -1370,7 +1370,7 @@ void LarvaeContainer::updateLarvaValues(TrackerSceneLarva const* tLarva)
             
         }
         this->recalculateLarvaVelocityAndAcceleration(larvaIndex);
-        emit sendUpdatedResultLarvaID(larvaIndex);
+        emit sendUpdatedResultLarvaID(tLarva->getBaseID());
     }
 }
 

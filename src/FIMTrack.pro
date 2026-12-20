@@ -11,6 +11,8 @@ greaterThan(QT_MAJOR_VERSION, 4): QT += widgets printsupport
 
 TARGET = FIMTrack
 TEMPLATE = app
+DEFINES += FIMTRACK_VERSION=\\\"2.1.0\\\"
+RESOURCES += GUI/AppIcon.qrc
 
 # --- Include modular components ---
 include(Algorithm/algorithm.pri)

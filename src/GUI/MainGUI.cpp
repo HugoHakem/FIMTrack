@@ -32,6 +32,7 @@
  *****************************************************************************/
 
 #include "MainGUI.hpp"
+#include "Utility/NaturalSort.hpp"
 #include "ui_MainGUI.h"
 
 using namespace cv;
@@ -136,12 +137,7 @@ void MainGUI::on_btnLoad_clicked()
     QStringList fileNames = QFileDialog::getOpenFileNames(this, tr("Open Image Files"), "", QString::fromStdString(StringConstats::fileFormats));
     if(!fileNames.isEmpty())
     {
-        QCollator col;
-        col.setNumericMode(true); // THIS is important. This makes sure that numbers are sorted in a human natural way!
-        col.setCaseSensitivity(Qt::CaseInsensitive);
-        std::sort(fileNames.begin(), fileNames.end(), [&](const QString& a, const QString& b) {
-            return col.compare(a, b) < 0;
-        });
+        NaturalSort::sort(fileNames);
         this->_fileNames = fileNames;
         this->updateTreeViewer();
         this->setupBaseGUIElements(true);

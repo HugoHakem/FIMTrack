@@ -74,6 +74,8 @@ namespace CameraParameter
 
 namespace BackgroundSubstraction
 {
+    bool     bEnabled                                               = true;
+    
     bool     bUseDefault                                            = true;
     bool     defaultUseDefault                                      = bUseDefault;
     
@@ -200,6 +202,7 @@ namespace TrackerConfig
         CameraParameter::dFPS                                                                                       = CameraParameter::defaultFSP;
         CameraParameter::dScaleFactor                                                                               = CameraParameter::defaultScaleFactor;
     
+        BackgroundSubstraction::bEnabled                                                                            = true;
         BackgroundSubstraction::bUseDefault                                                                         = BackgroundSubstraction::defaultUseDefault;
         BackgroundSubstraction::iFromImage                                                                          = BackgroundSubstraction::defaultFromImage;
         BackgroundSubstraction::iOffset                                                                             = BackgroundSubstraction::defaultOffset;

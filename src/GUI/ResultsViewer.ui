@@ -22,7 +22,7 @@
    </font>
   </property>
   <property name="windowTitle">
-   <string>Dialog</string>
+   <string>FIMTrack - Results Viewer</string>
   </property>
   <layout class="QVBoxLayout" name="verticalLayout">
    <item>

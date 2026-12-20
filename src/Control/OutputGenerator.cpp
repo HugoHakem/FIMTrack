@@ -119,6 +119,12 @@ void OutputGenerator::writeCSVFile(std::string const& path,
     }
     ofs << std::endl;
     
+    // without larvae there are no columns to fill
+    if (larvae.empty())
+    {
+        return;
+    }
+    
     // write momentum_x
     for (size_t t = 0; t < movieLength; ++t)
     {
@@ -572,7 +578,10 @@ void OutputGenerator::drawTrackingResults(const std::string& trackImgPath,
         
         std::stringstream ss;
         ss << larvaIt->getID();
-        cv::putText(resultantTrackImage, ss.str(), midPoints.at(0), cv::FONT_HERSHEY_PLAIN, 2, color, 1);
+        if (!midPoints.empty())
+        {
+            cv::putText(resultantTrackImage, ss.str(), midPoints.at(0), cv::FONT_HERSHEY_PLAIN, 2, color, 1);
+        }
         
         for (unsigned int index = 0; index < midPoints.size(); ++index)
         {
@@ -633,6 +642,10 @@ bool OutputGenerator::getTimeIntervall(std::vector<Larva> const& larvae, std::pa
     for (size_t i = 0; i < larvae.size(); ++i)
     {
         timeSteps           = larvae.at(i).getAllTimeSteps();
+        if (timeSteps.empty())
+        {
+            continue;
+        }
         timeInterval.first  = std::min(timeInterval.first, static_cast<int>(timeSteps.front()));
         timeInterval.second = std::max(timeInterval.second, static_cast<int>(timeSteps.back()));
         foundSomething = true;
