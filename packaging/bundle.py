@@ -31,7 +31,10 @@ LINUX_SYSTEM = re.compile(r"^(ld-linux.*|lib(c|m|dl|rt|pthread|resolv|util|GL|GL
 
 
 def run(*cmd):
-    return subprocess.run([str(c) for c in cmd], check=True, capture_output=True, text=True).stdout
+    done = subprocess.run([str(c) for c in cmd], capture_output=True, text=True)
+    if done.returncode:
+        sys.exit(f"{' '.join(map(str, cmd))} failed:\n{done.stdout}{done.stderr}")
+    return done.stdout
 
 
 def copy(src, dst):
@@ -103,7 +106,8 @@ def macos():
     plist = (ROOT / "packaging/macos/Info.plist.in").read_text()
     (contents / "Info.plist").write_text(plist.replace("@VERSION@", VERSION).replace("@MINOS@", minos))
 
-    for f in [exe, *(p for _, p in plugins), *libs]:
+    # the executable comes last: it can only be signed once everything it uses is
+    for f in [*libs, *(p for _, p in plugins), exe]:
         args = []
         for link in links(f):
             if Path(link).name in names:
