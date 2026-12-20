@@ -1,5 +1,7 @@
 # Builds and tests FIMTrack on every system and keeps the apps as downloads.
-# Pushing a tag such as v2.2.0 also creates a draft release with the apps attached.
+# Pushing a tag such as v2.2.0 also creates a draft release with the apps attached, and uploads conda packages to the
+# prefix.dev channel named in the repository variable PREFIX_CHANNEL, if it is set (trusted publishing, no key needed).
+# For a tag made before this, run the workflow by hand and give the tag.
 name: build
 
 on:
@@ -8,6 +10,10 @@ on:
     tags: ["v*"]
   pull_request:
   workflow_dispatch:
+    inputs:
+      tag:
+        description: Tag whose conda packages to upload to prefix.dev, such as v2.2.0
+        required: false
 
 permissions:
   contents: read
@@ -58,3 +64,29 @@ jobs:
       - run: gh release create "$GITHUB_REF_NAME" apps/* --draft --title "FIMTrack ${GITHUB_REF_NAME#v}" --notes "See CHANGELOG.md" --repo "$GITHUB_REPOSITORY"
         env:
           GH_TOKEN: ${{ github.token }}
+
+  conda:
+    if: vars.PREFIX_CHANNEL != '' && (startsWith(github.ref, 'refs/tags/v') || inputs.tag != '')
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-22.04, macos-15, macos-15-intel, windows-2022]
+    runs-on: ${{ matrix.os }}
+    permissions:
+      contents: read
+      id-token: write   # lets prefix.dev check that the upload comes from this workflow
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+      - uses: prefix-dev/setup-pixi@v0.11.4
+        with:
+          run-install: false
+      - run: pixi exec rattler-build build --recipe recipe.yaml --output-dir output -c conda-forge
+      - run: pixi exec rattler-build upload prefix --channel "$CHANNEL" --skip-existing output/*/*.conda
+        env:
+          CHANNEL: ${{ vars.PREFIX_CHANNEL }}
