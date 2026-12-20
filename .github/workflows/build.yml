@@ -24,8 +24,8 @@ jobs:
           - { os: windows-2022, name: windows-x86_64 }
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: prefix-dev/setup-pixi@v0.9.3
+      - uses: actions/checkout@v7
+      - uses: prefix-dev/setup-pixi@v0.11.4
         with:
           run-install: false
       - name: Test the GUI
@@ -37,7 +37,7 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y libegl1 libgl1
       - name: Start the app without pixi and track images
         run: pixi run -e bundle bundle-check
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: FIMTrack-${{ matrix.name }}
           path: |
@@ -53,7 +53,7 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with: { path: apps, merge-multiple: true }
       - run: gh release create "$GITHUB_REF_NAME" apps/* --draft --title "FIMTrack ${GITHUB_REF_NAME#v}" --notes "See CHANGELOG.md" --repo "$GITHUB_REPOSITORY"
         env:
