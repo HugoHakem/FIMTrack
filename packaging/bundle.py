@@ -19,6 +19,7 @@ ROOT = Path(__file__).resolve().parent.parent
 ENV = Path(os.environ["CONDA_PREFIX"]).resolve()
 DIST = ROOT / "dist"
 VERSION = re.search(r"project\(FIMTrack VERSION (\S+)", (ROOT / "src/CMakeLists.txt").read_text()).group(1)
+QT_PLUGINS = ENV / ("Library/lib/qt6/plugins" if platform.system() == "Windows" else "lib/qt6/plugins")
 OS = {"Darwin": "macos", "Linux": "linux", "Windows": "windows"}[platform.system()]
 NAME = f"FIMTrack-{VERSION}-{OS}-{platform.machine().lower()}"
 PLUGINS = {
@@ -50,10 +51,10 @@ def copy_licenses(dst):
         shutil.copy(f, dst)
 
 
-def copy_plugins(qt_plugins, dst):
-    files = [f for pattern in PLUGINS for f in qt_plugins.glob(pattern) if f.is_file()]
+def copy_plugins(dst):
+    files = [f for pattern in PLUGINS for f in QT_PLUGINS.glob(pattern) if f.is_file()]
     if not any("platforms" in str(f) for f in files):
-        sys.exit(f"no Qt platform plugin found in {qt_plugins}")
+        sys.exit(f"no Qt platform plugin found in {QT_PLUGINS}")
     return [(f, copy(f, dst / f.parent.name / f.name)) for f in files]
 
 
@@ -79,7 +80,7 @@ def macos():
     app = DIST / "FIMTrack.app"
     contents = app / "Contents"
     exe = copy(ENV / "bin/FIMTrack", contents / "MacOS/FIMTrack")
-    plugins = copy_plugins(ENV / "plugins", contents / "PlugIns")
+    plugins = copy_plugins(contents / "PlugIns")
     (contents / "Resources").mkdir()
     shutil.copy(ROOT / "packaging/icon/fimtrack.icns", contents / "Resources/fimtrack.icns")
     (contents / "Resources/qt.conf").write_text("[Paths]\nPlugins = PlugIns\n")
@@ -134,7 +135,7 @@ def macos():
 def linux():
     folder = DIST / NAME
     exe = copy(ENV / "bin/FIMTrack", folder / "bin/FIMTrack")
-    plugins = copy_plugins(ENV / "plugins", folder / "plugins")
+    plugins = copy_plugins(folder / "plugins")
     (folder / "bin/qt.conf").write_text("[Paths]\nPrefix = ..\nPlugins = plugins\n")
 
     def deps(binary):
@@ -168,7 +169,7 @@ def windows():
     lib = ENV / "Library"
     search = {p.name.lower(): p for d in (lib / "lib", ENV, lib / "bin") if d.exists() for p in d.glob("*.dll")}
     exe = copy(lib / "bin/FIMTrack.exe", folder / "FIMTrack.exe")
-    plugins = copy_plugins(lib / "plugins", folder / "plugins")
+    plugins = copy_plugins(folder / "plugins")
     (folder / "qt.conf").write_text("[Paths]\nPlugins = plugins\n")
 
     def deps(binary):

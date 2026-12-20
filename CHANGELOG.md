@@ -20,7 +20,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com).
 - A warning in the log when no larvae are found.
 
 ### Changed
-- Builds with CMake, Qt 5.15 and OpenCV 4 or 5. QCustomPlot is downloaded automatically.
+- Builds with CMake, Qt 6 (or 5.15) and OpenCV 4 or 5. QCustomPlot 2.1 is downloaded automatically.
 
 ### Fixed
 
@@ -38,6 +38,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com).
 - The acceleration of the last frame of a track was random, so repeated runs differed slightly.
 
 **Crashes and other problems:**
+- Windows: images in folders with accents or other special characters could not be opened.
 - Crash when no larva was detected, or when tracking was stopped before the first detection.
 - Crash when clicking *Preview* without a loaded image; wrong path when a job or the first column
   was selected.

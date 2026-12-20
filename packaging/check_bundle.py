@@ -56,7 +56,7 @@ if not any("avcodec" in p.name for p in DIST.rglob("*")):
 # one bright larva, 40 x 12 pixels, crawling to the right
 larva = [lambda x, y, i=i: 200 if ((x - 60 - 12 * i) / 20) ** 2 + ((y - 100) / 6) ** 2 < 1 else 0 for i in range(12)]
 for kind in ("images", "video"):
-    with tempfile.TemporaryDirectory() as folder:
+    with tempfile.TemporaryDirectory(prefix="Müller ") as folder:  # accents and spaces must work
         target = Path(folder)
         if kind == "images":
             for i, pixel in enumerate(larva):
@@ -65,7 +65,7 @@ for kind in ("images", "video"):
             target = target / "larva.avi"
             avi(target, 300, 200, 25, larva)
         done = subprocess.run([str(apps[0]), "--track", str(target), "--gray", "40", "--min-area", "100", "--max-area", "900"],
-                              env=env, cwd=folder, capture_output=True, text=True, timeout=120)
+                              env=env, cwd=folder, capture_output=True, encoding="utf-8", errors="replace", timeout=120)
         tables = list(Path(folder).rglob("table*.csv"))
         table = tables[0].read_text() if tables else ""
         if done.returncode or "mom_x(0)" not in table or "12 images" not in done.stdout or (kind == "video" and "at 25 fps" not in done.stdout):

@@ -56,8 +56,8 @@ PlotSettings::PlotSettings(uint larvaID, LarvaeContainer *larvaContainer, QWidge
     
     this->ui->cbLandmarkName->setVisible(false);
     
-    connect(this->ui->comboBox,                     SIGNAL(currentIndexChanged(QString)),   this,   SLOT(updatePlotWindow()));
-    connect(this->ui->cbLandmarkName,               SIGNAL(currentIndexChanged(QString)),   this,   SLOT(updatePlotWindow()));
+    connect(this->ui->comboBox,                     SIGNAL(currentTextChanged(QString)),   this,   SLOT(updatePlotWindow()));
+    connect(this->ui->cbLandmarkName,               SIGNAL(currentTextChanged(QString)),   this,   SLOT(updatePlotWindow()));
     
     connect(this->mLarvaContainer,                  SIGNAL(sendLarvaModelDeleted()),        this,   SLOT(updatePlotWindow()));
     connect(this->mLarvaContainer,                  SIGNAL(sendUpdatedResultLarvaID(uint)), this,   SLOT(updatePlotsOnChange(uint)));

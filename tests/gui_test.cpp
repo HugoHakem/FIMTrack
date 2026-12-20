@@ -186,7 +186,14 @@ private slots:
         QCOMPARE(table.keys(), QList<int>({0, 1, 2, 3, 4}));
         for (int id : table.keys()) QCOMPARE(wrongVelocities(table[id]), 0);
     }
-    void init() { _messages.clear(); _files.clear(); _texts.clear(); }
+    void init()
+    {
+        _messages.clear(); _files.clear(); _texts.clear();
+#if QT_VERSION >= QT_VERSION_CHECK(6, 3, 0)
+        // a connection to a signal or slot that does not exist is only reported while running
+        QTest::failOnWarning(QRegularExpression("QObject::connect|connectSlotsByName|QMetaObject::invokeMethod"));
+#endif
+    }
     
     void mainWindow()
     {

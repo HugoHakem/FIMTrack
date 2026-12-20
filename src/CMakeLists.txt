@@ -20,7 +20,9 @@ if(MSVC)
 endif()
 
 # --- Dependencies ---
-find_package(Qt5 REQUIRED COMPONENTS Core Gui Widgets PrintSupport)
+find_package(QT NAMES Qt6 Qt5 REQUIRED COMPONENTS Core) # Qt 6, or Qt 5.15 where that is all there is
+set(QT "Qt${QT_VERSION_MAJOR}")
+find_package(${QT} REQUIRED COMPONENTS Core Gui Widgets PrintSupport)
 find_package(OpenCV REQUIRED)
 # OpenCV 5 moved initUndistortRectifyMap from calib3d into imgproc
 set(FIMTRACK_OPENCV_LIBS opencv_core opencv_imgproc opencv_imgcodecs opencv_videoio)
@@ -29,14 +31,14 @@ if(OpenCV_VERSION_MAJOR LESS 5)
 endif()
 message(STATUS "OpenCV ${OpenCV_VERSION}: linking ${FIMTRACK_OPENCV_LIBS}")
 
-# QCustomPlot 1.3.2: use the copy in src/Utility/ if there is one, otherwise download it
+# QCustomPlot 2.1.1: use the copy in src/Utility/ if there is one, otherwise download it
 set(QCUSTOMPLOT_DIR "${CMAKE_CURRENT_SOURCE_DIR}/Utility")
 set(QCUSTOMPLOT_SOURCES)
 if(NOT EXISTS "${QCUSTOMPLOT_DIR}/qcustomplot.cpp")
     include(FetchContent)
     FetchContent_Declare(qcustomplot
-        URL https://www.qcustomplot.com/release/1.3.2/QCustomPlot-source.tar.gz
-        URL_HASH SHA256=a3649824c6d2d08efb0b54629e6ffe4cc57fa08ad9eb9f39edbb0c30b9659b51
+        URL https://www.qcustomplot.com/release/2.1.1/QCustomPlot-source.tar.gz
+        URL_HASH SHA256=5e2d22dec779db8f01f357cbdb25e54fbcf971adaee75eae8d7ad2444487182f
     )
     FetchContent_MakeAvailable(qcustomplot)
     set(QCUSTOMPLOT_DIR "${qcustomplot_SOURCE_DIR}")
@@ -78,14 +80,14 @@ target_compile_definitions(FIMTrack PRIVATE FIMTRACK_VERSION="${PROJECT_VERSION}
 if(WIN32)
     # icon of the .exe file, and no console window behind the GUI
     enable_language(RC)
-    target_sources(FIMTrack PRIVATE ../packaging/windows/fimtrack.rc)
+    target_sources(FIMTrack PRIVATE ../packaging/windows/fimtrack.rc ../packaging/windows/fimtrack.manifest)
     set_target_properties(FIMTrack PROPERTIES WIN32_EXECUTABLE ON)
 endif()
 target_link_libraries(FIMTrack PRIVATE
-    Qt5::Core
-    Qt5::Gui
-    Qt5::Widgets
-    Qt5::PrintSupport
+    ${QT}::Core
+    ${QT}::Gui
+    ${QT}::Widgets
+    ${QT}::PrintSupport
     ${FIMTRACK_OPENCV_LIBS}
 )
 target_include_directories(FIMTrack PRIVATE
@@ -101,12 +103,12 @@ install(TARGETS FIMTrack RUNTIME DESTINATION bin)
 option(FIMTRACK_BUILD_TESTS "Build the automated GUI test" OFF)
 if(FIMTRACK_BUILD_TESTS)
     enable_testing()
-    find_package(Qt5 REQUIRED COMPONENTS Test)
+    find_package(${QT} REQUIRED COMPONENTS Test)
     set(TEST_SOURCES ${SOURCES})
     list(FILTER TEST_SOURCES EXCLUDE REGEX "Main/main\\.cpp$")
     add_executable(gui_test ../tests/gui_test.cpp ${TEST_SOURCES} ${HEADERS} ${QCUSTOMPLOT_SOURCES} GUI/Icons.qrc GUI/AppIcon.qrc)
     set_target_properties(gui_test PROPERTIES AUTOUIC_SEARCH_PATHS "${CMAKE_CURRENT_SOURCE_DIR}/GUI")
-    target_link_libraries(gui_test PRIVATE Qt5::Widgets Qt5::PrintSupport Qt5::Test ${FIMTRACK_OPENCV_LIBS})
+    target_link_libraries(gui_test PRIVATE ${QT}::Widgets ${QT}::PrintSupport ${QT}::Test ${FIMTRACK_OPENCV_LIBS})
     target_include_directories(gui_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${QCUSTOMPLOT_DIR} ${OpenCV_INCLUDE_DIRS})
     add_test(NAME gui COMMAND gui_test)
     set_tests_properties(gui PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 300)

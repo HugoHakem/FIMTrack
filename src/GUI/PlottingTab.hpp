@@ -35,7 +35,7 @@
 #define PLOTTINGTAB_HPP
 
 #include <QWidget>
-#include <QRegExp>
+#include <QRegularExpression>
 
 #include "PlotSettings.hpp"
 #include "Utility/Plotter.hpp"

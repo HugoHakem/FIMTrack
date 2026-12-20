@@ -65,7 +65,7 @@ the images, for example to process many recordings with a script. `FIMTrack --he
         pixi run -e test test        # automated GUI test, does not open a window
         pixi run -e bundle bundle    # stand-alone app in dist/
 
-To build without pixi you need CMake 3.20, Qt 5.15 and OpenCV 4 or 5:
+To build without pixi you need CMake 3.20, Qt 6 (or 5.15) and OpenCV 4 or 5:
 
         cmake -S src -B build -DCMAKE_BUILD_TYPE=Release
         cmake --build build

@@ -89,10 +89,10 @@ void Plotter::plotDataAsLine(const QVector<double> &x, const QVector<double> &y)
     this->_xLine    = x;
     this->_yLine    = y;
     
-    this->graph(2)->clearData();
-    this->graph(3)->clearData();
+    this->graph(2)->data()->clear();
+    this->graph(3)->data()->clear();
     
-    this->graph(0)->clearData();
+    this->graph(0)->data()->clear();
     this->graph(0)->setData(this->_xLine, this->_yLine);
     this->setXAxisRange(*std::min_element(this->_xLine.begin(), this->_xLine.end())-1, *std::max_element(this->_xLine.begin(), this->_xLine.end())+1);
     this->setYAxisRange(*std::min_element(this->_yLine.begin(), this->_yLine.end())-1, *std::max_element(this->_yLine.begin(), this->_yLine.end())+1);
@@ -104,10 +104,10 @@ void Plotter::plotDataAsMarker(const QVector<double> &x, const QVector<double> &
     this->_xMarker = x;
     this->_yMarker = y;
 
-    this->graph(0)->clearData();
-    this->graph(1)->clearData();
+    this->graph(0)->data()->clear();
+    this->graph(1)->data()->clear();
     
-    this->graph(2)->clearData();
+    this->graph(2)->data()->clear();
     this->graph(2)->setData(this->_xMarker, this->_yMarker);
     this->setXAxisRange(0.0, this->_imageSize.width() + 1);
     this->setYAxisRange(0.0, this->_imageSize.height() + 1);
@@ -116,16 +116,16 @@ void Plotter::plotDataAsMarker(const QVector<double> &x, const QVector<double> &
 
 void Plotter::plotCurrentTimeStepMarker(double timeStep, double firstTimeStep, bool isMarkerPlot)
 {
-    if(!this->graph(0)->data()->empty())
+    if(!this->graph(0)->data()->isEmpty())
     {        
-        this->graph(1)->clearData();
+        this->graph(1)->data()->clear();
         this->graph(1)->setData(QVector<double>() << (timeStep+1) << (timeStep+1), QVector<double>() << *std::min_element(this->_yLine.begin(), this->_yLine.end()) << *std::max_element(this->_yLine.begin(), this->_yLine.end()));
         this->replot();
     }
     
-    if(!this->graph(2)->data()->empty())
+    if(!this->graph(2)->data()->isEmpty())
     {
-        this->graph(3)->clearData();
+        this->graph(3)->data()->clear();
         this->graph(3)->setData(QVector<double>() << this->_xMarker.at(timeStep - firstTimeStep + 1), QVector<double>() << this->_yMarker.at(timeStep - firstTimeStep + 1));
         this->replot();
     }

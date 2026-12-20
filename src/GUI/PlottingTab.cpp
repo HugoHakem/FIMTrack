@@ -56,7 +56,7 @@ PlottingTab::~PlottingTab()
 void PlottingTab::setupConnections()
 {
     connect(this->ui->mdiArea,                      SIGNAL(subWindowActivated(QMdiSubWindow*)),         this,               SLOT(setRightLarvaID(QMdiSubWindow*)));
-    connect(this->ui->cbAvailableLarvaIDs,          SIGNAL(currentIndexChanged(QString)),               this,               SLOT(adjustPlottingSettings(QString)));
+    connect(this->ui->cbAvailableLarvaIDs,          SIGNAL(currentTextChanged(QString)),               this,               SLOT(adjustPlottingSettings(QString)));
 }
 
 void PlottingTab::setLarvaeContainerPointer(LarvaeContainer *larvaeContainer)
@@ -146,10 +146,10 @@ void PlottingTab::setRightLarvaID(QMdiSubWindow *subWindow)
 {
     if(subWindow)
     {
-        QRegExp rx = QRegExp("(\\d+)");
-        if(rx.indexIn(subWindow->windowTitle()) != -1)
+        QRegularExpressionMatch const id = QRegularExpression("\\d+").match(subWindow->windowTitle());
+        if(id.hasMatch())
         {
-            int index = this->findComboboxIndex(rx.cap(1));
+            int index = this->findComboboxIndex(id.captured());
             if(index > -1 && index < this->ui->cbAvailableLarvaIDs->count())
                 this->ui->cbAvailableLarvaIDs->setCurrentIndex(index);
         }
@@ -158,15 +158,12 @@ void PlottingTab::setRightLarvaID(QMdiSubWindow *subWindow)
 
 int PlottingTab::findComboboxIndex(QString larvaID)
 {
-    QRegExp rx = QRegExp("(\\d+)");
+    QRegularExpression const number("\\d+");
     for(int i = 0; i < this->ui->cbAvailableLarvaIDs->count(); ++i)
     {
-        if(rx.indexIn(this->ui->cbAvailableLarvaIDs->itemText(i)) != -1)
+        if(number.match(this->ui->cbAvailableLarvaIDs->itemText(i)).captured() == larvaID)
         {
-            if(rx.cap(1).compare(larvaID) == 0)
-            {
-                return i;
-            }
+            return i;
         }
     }
     return -1;
