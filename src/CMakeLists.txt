@@ -16,7 +16,13 @@ set(CMAKE_AUTORCC ON)
 
 # --- Dependencies ---
 find_package(Qt5 REQUIRED COMPONENTS Core Gui Widgets PrintSupport)
-find_package(OpenCV REQUIRED COMPONENTS core imgproc imgcodecs calib3d)
+find_package(OpenCV REQUIRED)
+# OpenCV 5 moved initUndistortRectifyMap from calib3d into imgproc
+set(FIMTRACK_OPENCV_LIBS opencv_core opencv_imgproc opencv_imgcodecs)
+if(OpenCV_VERSION_MAJOR LESS 5)
+    list(APPEND FIMTRACK_OPENCV_LIBS opencv_calib3d)
+endif()
+message(STATUS "OpenCV ${OpenCV_VERSION}: linking ${FIMTRACK_OPENCV_LIBS}")
 
 if(NOT EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/Utility/qcustomplot.cpp")
     message(FATAL_ERROR "QCustomPlot 1.3.2 not found: place qcustomplot.h/.cpp in src/Utility/")
@@ -56,7 +62,7 @@ target_link_libraries(FIMTrack PRIVATE
     Qt5::Gui
     Qt5::Widgets
     Qt5::PrintSupport
-    ${OpenCV_LIBS}
+    ${FIMTRACK_OPENCV_LIBS}
 )
 target_include_directories(FIMTrack PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}

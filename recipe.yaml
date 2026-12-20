@@ -44,7 +44,7 @@ requirements:
     - ninja
   host:
     - qt-main 5.15.*
-    - libopencv >=4.5,<5
+    - libopencv >=4.5
   run:
     - qt-main 5.15.*
 
