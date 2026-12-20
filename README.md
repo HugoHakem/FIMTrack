@@ -95,6 +95,5 @@ them: please open an issue if you do, or if you would like to contribute one.
 - **Total brightness of each larva** as an additional measure, also from the LUMAIS version.
 - **Warning about missing images** in an image sequence. Videos are already checked.
 - **Installation from conda-forge**, without downloading the source code.
-- **Signed apps**, which macOS and Windows open without a warning. Needs paid developer certificates.
 
 Changes and known limitations are listed in [CHANGELOG.md](CHANGELOG.md).
