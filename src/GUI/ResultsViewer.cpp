@@ -33,6 +33,7 @@
 
 #include "ResultsViewer.hpp"
 #include "ui_ResultsViewer.h"
+#include <QRandomGenerator>
 
 ResultsViewer::ResultsViewer(QWidget *parent) :
     QDialog(parent),
@@ -101,7 +102,7 @@ void ResultsViewer::showImage(int const index)
         }
         
         cv::Mat cImg = cv::Mat::zeros(img.size(), CV_8UC3);
-        cv::cvtColor(img,cImg,CV_GRAY2BGR);
+        cv::cvtColor(img,cImg,cv::COLOR_GRAY2BGR);
         
         QImage qimg = QtOpencvCore::img2qimg(cImg);
         
@@ -576,10 +577,12 @@ void ResultsViewer::setupLarvaeTabs()
     // create one tab for each Larva
     for (int i = 0; i < mLarvaeContainer.getNumberOfLarvae(); ++i)
     {
-        qsrand(QTime::currentTime().msec());
+        int b = QRandomGenerator::global()->bounded(256);
+        int g = QRandomGenerator::global()->bounded(256);
+        int r = QRandomGenerator::global()->bounded(256);
         TrackerSceneLarva* tLarva = mScene->addLarva(
                     mLarvaeContainer.getLarvaPointer(i), 
-                    QColor(qrand() % 256, qrand() % 256, qrand() % 256));
+                    QColor(b, g, r));
         
         ui->larvaTabWidget->addTab(
                     new LarvaTab(tLarva, 
@@ -778,7 +781,7 @@ void ResultsViewer::cropImage(uint larvaID)
                 box.height = img.rows - box.y -1;
             
             cv::Mat cImg = cv::Mat::zeros(img.size(), CV_8UC3);
-            cv::cvtColor(img,cImg,CV_GRAY2BGR);
+            cv::cvtColor(img,cImg,cv::COLOR_GRAY2BGR);
             
             cImg = cImg(box);
             

@@ -32,6 +32,7 @@
  *****************************************************************************/
 
 #include "OutputGenerator.hpp"
+#include <QRandomGenerator>
 
 using namespace cv;
 using std::vector;
@@ -557,8 +558,6 @@ void OutputGenerator::drawTrackingResults(const std::string& trackImgPath,
     // initialize resultant track image
     cv::Mat resultantTrackImage = cv::Mat::zeros(tmpImg.size(), CV_8UC3);
     
-    qsrand(QTime::currentTime().msec());
-    
     for (std::vector<Larva>::const_iterator larvaIt = larvae.begin(); larvaIt != larvae.end(); ++larvaIt)
     {
         std::vector<cv::Point> midPoints = larvaIt->getAllMidPoints();
@@ -566,14 +565,14 @@ void OutputGenerator::drawTrackingResults(const std::string& trackImgPath,
         std::vector<cv::Point> tailPoints = larvaIt->getAllTailPoints();
         
         // calculate random color
-        int b = qrand() % 256;
-        int g = qrand() % 256;
-        int r = qrand() % 256;
+        int b = QRandomGenerator::global()->bounded(256);
+        int g = QRandomGenerator::global()->bounded(256);
+        int r = QRandomGenerator::global()->bounded(256);
         cv::Scalar color(b, g, r);
         
         std::stringstream ss;
         ss << larvaIt->getID();
-        cv::putText(resultantTrackImage, ss.str(), midPoints.at(0), CV_FONT_HERSHEY_PLAIN, 2, color, 1);
+        cv::putText(resultantTrackImage, ss.str(), midPoints.at(0), cv::FONT_HERSHEY_PLAIN, 2, color, 1);
         
         for (unsigned int index = 0; index < midPoints.size(); ++index)
         {
@@ -594,8 +593,6 @@ void OutputGenerator::drawTrackingResultsNoNumbers(const std::string& trackImgPa
     // initialize resultant track image
     cv::Mat resultantTrackImage = cv::Mat::zeros(tmpImg.size(), CV_8UC3);
     
-    qsrand(QTime::currentTime().msec());
-    
     for (std::vector<Larva>::const_iterator larvaIt = larvae.begin(); larvaIt != larvae.end(); ++larvaIt)
     {
         std::vector<cv::Point> midPoints    = larvaIt->getAllMidPoints();
@@ -603,9 +600,9 @@ void OutputGenerator::drawTrackingResultsNoNumbers(const std::string& trackImgPa
         std::vector<cv::Point> tailPoints   = larvaIt->getAllTailPoints();
         
         // calculate random color
-        int b = qrand() % 256;
-        int g = qrand() % 256;
-        int r = qrand() % 256;
+        int b = QRandomGenerator::global()->bounded(256);
+        int g = QRandomGenerator::global()->bounded(256);
+        int r = QRandomGenerator::global()->bounded(256);
         cv::Scalar color(b, g, r);
         
         for (unsigned int index = 0; index < midPoints.size(); ++index)

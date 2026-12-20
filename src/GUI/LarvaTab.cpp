@@ -32,6 +32,7 @@
  *****************************************************************************/
 
 #include "LarvaTab.hpp"
+#include <QRandomGenerator>
 #include "ui_LarvaTab.h"
 
 LarvaTab::LarvaTab(TrackerSceneLarva *sceneLarva,
@@ -84,8 +85,10 @@ LarvaTab::LarvaTab(TrackerSceneLarva *sceneLarva,
     this->setupConnections();
     
     /* Init with random color */
-    qsrand(QTime::currentTime().msec());
-    this->setColor(QColor(qrand() % 256, qrand() % 256, qrand() % 256));
+    int b = QRandomGenerator::global()->bounded(256);
+    int g = QRandomGenerator::global()->bounded(256);
+    int r = QRandomGenerator::global()->bounded(256);
+    this->setColor(QColor(b, g, r));
 }
 
 LarvaTab::~LarvaTab()

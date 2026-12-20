@@ -32,6 +32,7 @@
  *****************************************************************************/
 
 #include "Landmark.hpp"
+#include <QRandomGenerator>
 
 Landmark::Landmark()
 {
@@ -103,13 +104,11 @@ QRectF Landmark::getEllipse() const
 }
 
 void Landmark::initialize(qreal x, qreal y)
-{
-    qsrand(QTime::currentTime().msec());
-    int r,g,b;
-    
-    r = qrand() % 256;
-    g = qrand() % 256;
-    b = qrand() % 256;
+{   
+    // calculate random color
+    int b = QRandomGenerator::global()->bounded(256);
+    int g = QRandomGenerator::global()->bounded(256);
+    int r = QRandomGenerator::global()->bounded(256);
     QColor col = QColor(r,g,b, this->mDefaultAlphaValue);
     
     switch(this->mType)

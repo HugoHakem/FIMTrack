@@ -50,7 +50,7 @@
                 export PYTHON_KEYRING_BACKEND=keyring.backends.fail.Keyring
 
                 # FEEL FREE TO UPDATE WITH --extra name-of-extra-dependencies-in-pyproject.toml
-                eval "$(pixi shell-hook --environment dev)"
+                eval "$(pixi shell-hook)"
               '';
             };
         };

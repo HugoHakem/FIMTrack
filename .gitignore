@@ -377,3 +377,12 @@ _Pvt_Extensions
 # pixi environments
 .pixi
 *.egg-info
+
+# direnv
+.direnv
+
+# vscode
+.vscode
+
+# macOS
+.DS_Store

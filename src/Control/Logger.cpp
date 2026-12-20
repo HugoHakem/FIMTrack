@@ -66,7 +66,7 @@ void Logger::saveLog()
     QTextStream out(&outfile);
     for (int i = 0; i < Logger::_logList.size(); i++)
     {
-        out << Logger::_logList.at(i) << endl;
+        out << Logger::_logList.at(i) << Qt::endl;
     }
 }
 
@@ -85,7 +85,7 @@ void Logger::saveLog(QString dir)
     QTextStream out(&outfile);
     for (int i = 0; i < Logger::_logList.size(); i++)
     {
-        out << Logger::_logList.at(i) << endl;
+        out << Logger::_logList.at(i) << Qt::endl;
     }
 }
 

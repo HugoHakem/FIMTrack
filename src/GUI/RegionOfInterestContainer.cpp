@@ -32,6 +32,7 @@
  *****************************************************************************/
 
 #include "RegionOfInterestContainer.hpp"
+#include <QRandomGenerator>
 
 RegionOfInterestContainer::RegionOfInterestContainer()
 {
@@ -43,8 +44,10 @@ RegionOfInterestContainer::RegionOfInterestContainer(QRectF const& boundingBox)
     
     this->mBoundingBox = boundingBox;
     
-    qsrand(QTime::currentTime().msec());
-    this->setColor(QColor(qrand() % 256, qrand() % 256, qrand() % 256));
+    int b = QRandomGenerator::global()->bounded(256);
+    int g = QRandomGenerator::global()->bounded(256);
+    int r = QRandomGenerator::global()->bounded(256);
+    this->setColor(QColor(b, g, r));
     this->mBrush.setStyle(Qt::SolidPattern);
     
     this->mCurrentHoverROIIndex     = -1;

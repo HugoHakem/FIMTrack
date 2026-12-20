@@ -1,0 +1,70 @@
+package:
+  name: fimtrack
+  version: 2.1.0
+
+source:
+  - path: .
+    use_gitignore: true
+  # QCustomPlot 1.3.2 is not on conda-forge; vendor it as a second source
+  - url: https://www.qcustomplot.com/release/1.3.2/QCustomPlot-source.tar.gz
+    sha256: a3649824c6d2d08efb0b54629e6ffe4cc57fa08ad9eb9f39edbb0c30b9659b51
+    target_directory: qcustomplot
+
+build:
+  number: 0
+  script:
+    - if: win
+      then: |
+        copy /Y "%SRC_DIR%\qcustomplot\qcustomplot.h" "%SRC_DIR%\src\Utility\"
+        copy /Y "%SRC_DIR%\qcustomplot\qcustomplot.cpp" "%SRC_DIR%\src\Utility\"
+        cmake -S "%SRC_DIR%\src" -B build -GNinja ^
+          -DCMAKE_BUILD_TYPE=Release ^
+          -DCMAKE_INSTALL_PREFIX="%LIBRARY_PREFIX%" ^
+          -DCMAKE_PREFIX_PATH="%LIBRARY_PREFIX%"
+        if errorlevel 1 exit 1
+        cmake --build build
+        if errorlevel 1 exit 1
+        cmake --install build
+      else: |
+        set -euxo pipefail
+        find "$SRC_DIR/qcustomplot" -name 'qcustomplot.h' -exec cp {} "$SRC_DIR/src/Utility/" \;
+        find "$SRC_DIR/qcustomplot" -name 'qcustomplot.cpp' -exec cp {} "$SRC_DIR/src/Utility/" \;
+        cmake -S "$SRC_DIR/src" -B build -GNinja \
+          ${CMAKE_ARGS:-} \
+          -DCMAKE_BUILD_TYPE=Release \
+          -DCMAKE_INSTALL_PREFIX="$PREFIX" \
+          -DCMAKE_PREFIX_PATH="$PREFIX"
+        cmake --build build
+        cmake --install build
+
+requirements:
+  build:
+    - ${{ compiler('cxx') }}
+    - cmake
+    - ninja
+  host:
+    - qt-main 5.15.*
+    - libopencv >=4.5,<5
+  run:
+    - qt-main 5.15.*
+
+tests:
+  - script:
+      - if: unix
+        then: test -x "$PREFIX/bin/FIMTrack"
+
+about:
+  summary: "FIMTrack - larval tracking and locomotion analysis for FIM images"
+  description: |
+    FIMTrack is a graphical application for tracking Drosophila larvae and
+    extracting locomotion and posture features from FIM (FTIR-based Imaging
+    Method) image sequences. Built with CMake, Qt5 and OpenCV 4.
+  license: GPL-3.0-or-later
+  license_file: LICENSE.txt
+  homepage: https://github.com/i-git/FIMTrack
+  repository: https://github.com/i-git/FIMTrack
+  documentation: https://www.uni-muenster.de/imperia/md/content/informatik/agrisse/fimtrack_v2_manual.pdf
+
+extra:
+  recipe-maintainers:
+    - HugoHakem
