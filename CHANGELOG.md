@@ -6,10 +6,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com).
 ## [Unreleased]
 
 ### Added
-- Installation with [pixi](https://pixi.sh) on macOS and Linux (Windows: prepared, not tested yet).
+- Installation with [pixi](https://pixi.sh) on macOS, Linux and Windows.
 - Stand-alone app that needs no installation of Qt, OpenCV or pixi: `pixi run bundle` creates a
   disk image (macOS), a folder to extract (Linux) or a zip file (Windows).
 - Application icon.
+- Videos can be opened directly (*Load*, or `--track video.avi`), without exporting images first. The
+  frames are saved in a folder next to the video, the FPS is taken from the video, and a warning
+  appears if frames are missing. Gray values are kept as recorded.
 - Tracking without opening a window: `FIMTrack --track <folder> --gray 20 --fps 30`
   (all options: `FIMTrack --help`). `--no-background` skips the background subtraction for
   images that are already corrected.

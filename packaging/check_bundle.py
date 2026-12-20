@@ -1,5 +1,5 @@
 """Check that the app made by bundle.py works by itself: start it without anything from the pixi
-environment in reach and let it track a few generated images. Run by "pixi run bundle-check"."""
+environment in reach and let it track a few generated images and a video. Run by "pixi run bundle-check"."""
 import os
 import platform
 import struct
@@ -22,6 +22,24 @@ def png(path, width, height, pixel):
                      + chunk(b"IDAT", zlib.compress(rows)) + chunk(b"IEND", b""))
 
 
+def avi(path, width, height, fps, frames):
+    """Uncompressed 8 bit RGB video; `frames` are functions like the `pixel` of png()."""
+    def chunk(kind, data):
+        return kind + struct.pack("<I", len(data)) + data + b"\0" * (len(data) % 2)
+
+    size = width * height * 3  # width is a multiple of 4: rows need no padding
+    images = [b"".join(bytes([pixel(x, y)]) * 3 for y in reversed(range(height)) for x in range(width)) for pixel in frames]
+    main = struct.pack("<14I", 1000000 // fps, size * fps, 0, 0x10, len(images), 0, 1, size, width, height, 0, 0, 0, 0)
+    stream = b"vidsDIB " + struct.pack("<IHHIIIIIIII4H", 0, 0, 0, 0, 1, fps, 0, len(images), size, 0xFFFFFFFF, 0, 0, 0, width, height)
+    bitmap = struct.pack("<IiiHHIIiiII", 40, width, height, 1, 24, 0, size, 0, 0, 0, 0)
+    header = b"hdrl" + chunk(b"avih", main) + chunk(b"LIST", b"strl" + chunk(b"strh", stream) + chunk(b"strf", bitmap))
+    movie, index = b"movi", b""
+    for image in images:
+        index += b"00db" + struct.pack("<III", 0x10, len(movie), size)
+        movie += chunk(b"00db", image)
+    path.write_bytes(chunk(b"RIFF", b"AVI " + chunk(b"LIST", header) + chunk(b"LIST", movie) + chunk(b"idx1", index)))
+
+
 apps = [p for p in DIST.glob(PATTERN[platform.system()]) if p.is_file()]
 if len(apps) != 1:
     sys.exit(f"expected one app in {DIST}, found {apps}")
@@ -32,13 +50,24 @@ if platform.system() == "Windows":
 else:
     env = {"PATH": "/usr/bin:/bin", "HOME": str(Path.home())}
 
-with tempfile.TemporaryDirectory() as folder:
-    for i in range(12):  # one bright larva, 40 x 12 pixels, crawling to the right
-        png(Path(folder) / f"{i}.png", 300, 200, lambda x, y: 200 if ((x - 60 - 12 * i) / 20) ** 2 + ((y - 100) / 6) ** 2 < 1 else 0)
-    done = subprocess.run([str(apps[0]), "--track", folder, "--gray", "40", "--min-area", "100", "--max-area", "900"],
-                          env=env, cwd=folder, capture_output=True, text=True, timeout=120)
-    tables = list(Path(folder).glob("output_*/table*.csv"))
-    table = tables[0].read_text() if tables else ""
-    if done.returncode or "mom_x(0)" not in table:
-        sys.exit(f"{apps[0]} failed (exit code {done.returncode})\n{done.stdout}\n{done.stderr}\n{table[:500]}")
+if not any("avcodec" in p.name for p in DIST.rglob("*")):
+    sys.exit("the app has no FFmpeg: most videos would not open")
+
+# one bright larva, 40 x 12 pixels, crawling to the right
+larva = [lambda x, y, i=i: 200 if ((x - 60 - 12 * i) / 20) ** 2 + ((y - 100) / 6) ** 2 < 1 else 0 for i in range(12)]
+for kind in ("images", "video"):
+    with tempfile.TemporaryDirectory() as folder:
+        target = Path(folder)
+        if kind == "images":
+            for i, pixel in enumerate(larva):
+                png(target / f"{i}.png", 300, 200, pixel)
+        else:
+            target = target / "larva.avi"
+            avi(target, 300, 200, 25, larva)
+        done = subprocess.run([str(apps[0]), "--track", str(target), "--gray", "40", "--min-area", "100", "--max-area", "900"],
+                              env=env, cwd=folder, capture_output=True, text=True, timeout=120)
+        tables = list(Path(folder).rglob("table*.csv"))
+        table = tables[0].read_text() if tables else ""
+        if done.returncode or "mom_x(0)" not in table or "12 images" not in done.stdout or (kind == "video" and "at 25 fps" not in done.stdout):
+            sys.exit(f"{apps[0]} failed with {kind} (exit code {done.returncode})\n{done.stdout}\n{done.stderr}\n{table[:500]}")
 print(f"{apps[0]} works by itself")

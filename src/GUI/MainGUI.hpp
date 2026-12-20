@@ -124,6 +124,9 @@ private:
     QString                     _configurationFile;
     
     void showImage(QString path);
+
+    /// saves the frames of a video as images and adds them as a job
+    void loadVideo(QString const& path);
     void readParameters();
     
     void setupBaseGUIElements(bool enable);

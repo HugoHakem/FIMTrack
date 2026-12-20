@@ -32,6 +32,7 @@
  *****************************************************************************/
 
 #include "MainGUI.hpp"
+#include "Control/VideoImporter.hpp"
 #include "Utility/NaturalSort.hpp"
 #include "ui_MainGUI.h"
 
@@ -134,7 +135,19 @@ MainGUI::~MainGUI()
 
 void MainGUI::on_btnLoad_clicked()
 {
-    QStringList fileNames = QFileDialog::getOpenFileNames(this, tr("Open Image Files"), "", QString::fromStdString(StringConstats::fileFormats));
+    QStringList fileNames = QFileDialog::getOpenFileNames(this, tr("Open Images or Videos"), "",
+                                                          tr("Images and videos") + " (" + QString::fromStdString(StringConstats::fileFormats) + " " + VideoImporter::fileFormats + ")");
+    
+    // each video becomes a job of its own
+    for (QString const& path : fileNames)
+    {
+        if (VideoImporter::isVideo(path))
+        {
+            this->loadVideo(path);
+        }
+    }
+    fileNames.erase(std::remove_if(fileNames.begin(), fileNames.end(), VideoImporter::isVideo), fileNames.end());
+    
     if(!fileNames.isEmpty())
     {
         NaturalSort::sort(fileNames);
@@ -143,6 +156,46 @@ void MainGUI::on_btnLoad_clicked()
         this->setupBaseGUIElements(true);
         this->showImage(this->_fileNames.first());
     }
+}
+
+void MainGUI::loadVideo(QString const& path)
+{
+    QProgressDialog dialog(tr("Reading %1").arg(QFileInfo(path).fileName()), tr("Cancel"), 0, 0, this);
+    dialog.setWindowModality(Qt::WindowModal);
+    dialog.setMinimumDuration(500);
+    VideoImporter::Result const video = VideoImporter::import(path, [&dialog](int frame, int total) {
+        // the dialog closes itself at its maximum
+        dialog.setMaximum(total > frame ? total : 0);
+        dialog.setValue(total > frame ? frame : 0);
+        return !dialog.wasCanceled();
+    });
+    bool const cancelled = dialog.wasCanceled();
+    dialog.reset();
+    
+    if (video.images.isEmpty())
+    {
+        if (!cancelled)
+        {
+            emit logMessage(video.error, WARNING);
+            QMessageBox::warning(this, tr("Video"), video.error);
+        }
+        return;
+    }
+    if (!video.warning.isEmpty())
+    {
+        emit logMessage(video.warning, WARNING);
+        QMessageBox::warning(this, tr("Video"), video.warning);
+    }
+    if (video.fps > 0 && std::abs(video.fps - CameraParameter::dFPS) > 0.005)
+    {
+        emit logMessage(tr("FPS set to %1, the frame rate of %2").arg(video.fps).arg(QFileInfo(path).fileName()), INFO);
+        CameraParameter::dFPS = video.fps;
+    }
+    
+    this->_fileNames = video.images;
+    this->updateTreeViewer();
+    this->setupBaseGUIElements(true);
+    this->showImage(this->_fileNames.first());
 }
 
 void MainGUI::showImage(QString path)

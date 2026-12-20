@@ -39,7 +39,8 @@ be installed.
   Security* and click *Open Anyway*.
 - **Linux** (`.tar.gz`): extract it and start `FIMTrack` in the extracted folder. Tested on
   Ubuntu 22.04. Needs a graphics driver (`libGL`), which every desktop installation has.
-- **Windows** (`.zip`): extract it and start `FIMTrack.exe`. Not tested yet.
+- **Windows** (`.zip`): extract it and start `FIMTrack.exe`. Windows may warn
+  that the publisher is unknown: click *More info > Run anyway*.
 
 ### With pixi
 Install [pixi](https://pixi.sh), then:
@@ -48,9 +49,15 @@ Install [pixi](https://pixi.sh), then:
         cd FIMTrack
         pixi run start
 
+## Images and videos
+*Load* opens image sequences (TIFF, PNG) and videos (AVI, MP4, MKV, MOV, ...). The frames of a video are
+saved as PNG images in the folder `<video name>_frames` next to it, because tracking and the Results
+Viewer work on images; this needs roughly 0.1 to 1 MB per megapixel and frame. You can delete the folder
+when you are done: opening the video again recreates it.
+
 ## Tracking without the window
-`FIMTrack --track <folder>` tracks all images of a folder and writes the usual output folder next to
-them, for example to process many recordings with a script. `FIMTrack --help` lists the options.
+`FIMTrack --track <folder or video>` tracks a recording and writes the usual output folder next to
+the images, for example to process many recordings with a script. `FIMTrack --help` lists the options.
 
         pixi run FIMTrack --track my_images --gray 40 --min-area 200 --max-area 500 --fps 10
 
@@ -62,5 +69,19 @@ To build without pixi you need CMake 3.20, Qt 5.15 and OpenCV 4 or 5:
 
         cmake -S src -B build -DCMAKE_BUILD_TYPE=Release
         cmake --build build
+
+## Other trackers
+FIMTrack resolves simple collisions, but a larva often gets a new number after touching another one.
+If you need to follow individuals through many collisions, these projects may suit you better. They are
+not part of FIMTrack; a connection to one of them could be added if there is a need for it, so please
+open an issue if you would use it.
+
+- [IMBA](https://github.com/mthane/IMBA): made for groups of *Drosophila* larvae, keeps identities
+  through collisions. Runs in Docker.
+- [TRex](https://github.com/mooch443/trex): fast general tracker for many animals.
+- [SLEAP](https://github.com/talmolab/sleap) and
+  [DeepLabCut](https://github.com/DeepLabCut/DeepLabCut): track body parts with a neural network that you
+  train on labelled images. The [LUMAIS version of FIMTrack](https://github.com/LUMAIS/FIMTrack) (2021) can
+  use DeepLabCut tracks to set its thresholds and larva numbers.
 
 Changes are listed in [CHANGELOG.md](CHANGELOG.md).

@@ -35,6 +35,7 @@
 #include "Control/Tracker.hpp"
 #include "Control/Undistorter.hpp"
 #include "Configuration/TrackerConfig.hpp"
+#include "Control/VideoImporter.hpp"
 #include "Utility/NaturalSort.hpp"
 
 #include <QApplication>
@@ -50,16 +51,31 @@ namespace
 {
 
 /**
- * Tracks one folder of images without opening a window ("FIMTrack --track <folder>").
- * Uses the same Tracker as the GUI; results go to <folder>/output_<date>_<time>/.
+ * Tracks one folder of images or one video without opening a window ("FIMTrack --track <folder or video>").
+ * Uses the same Tracker as the GUI; results go to the folder output_<date>_<time> next to the images.
  */
-int trackFolder(QCommandLineParser const& args)
+int track(QCommandLineParser const& args)
 {
-    QDir const dir(args.value("track"));
+    QString folder = args.value("track"), fps = args.value("fps");
+    if (QFileInfo(folder).isFile())
+    {
+        std::cout << "Reading the video " << folder.toStdString() << std::endl;
+        VideoImporter::Result const video = VideoImporter::import(folder);
+        if (video.images.isEmpty())
+        {
+            std::cerr << video.error.toStdString() << std::endl;
+            return 1;
+        }
+        if (!video.warning.isEmpty()) std::cerr << "WARNING: " << video.warning.toStdString() << std::endl;
+        folder = QFileInfo(video.images.first()).path();
+        if (!args.isSet("fps") && video.fps > 0) fps = QString::number(video.fps, 'g', 10);
+    }
+    
+    QDir const dir(folder);
     QStringList files = dir.entryList({"*.tif", "*.tiff", "*.png", "*.jpg", "*.jpeg", "*.bmp"}, QDir::Files);
     if (files.isEmpty())
     {
-        std::cerr << "No images found in " << args.value("track").toStdString() << std::endl;
+        std::cerr << "No images found in " << folder.toStdString() << std::endl;
         return 1;
     }
     
@@ -76,7 +92,7 @@ int trackFolder(QCommandLineParser const& args)
     GeneralParameters::iGrayThreshold = args.value("gray").toInt(&ok[0]);
     GeneralParameters::iMinLarvaeArea = args.value("min-area").toInt(&ok[1]);
     GeneralParameters::iMaxLarvaeArea = args.value("max-area").toInt(&ok[2]);
-    CameraParameter::dFPS             = args.value("fps").toDouble(&ok[3]);
+    CameraParameter::dFPS             = fps.toDouble(&ok[3]);
     if (!std::all_of(ok, ok + 4, [](bool b) { return b; }) || CameraParameter::dFPS <= 0)
     {
         std::cerr << "--gray, --min-area, --max-area and --fps need numeric values" << std::endl;
@@ -117,15 +133,15 @@ int main(int argc, char *argv[])
         args.addHelpOption();
         args.addVersionOption();
         args.addOptions({
-            {"track",         "Track all images in <folder> without opening a window.", "folder"},
+            {"track",         "Track all images of a folder, or a video, without opening a window.", "folder or video"},
             {"gray",          "Gray threshold (default 40).", "value", "40"},
             {"min-area",      "Minimum larva area in pixels (default 200).", "pixels", "200"},
             {"max-area",      "Maximum larva area in pixels (default 500).", "pixels", "500"},
-            {"fps",           "Frames per second of the recording (default 10).", "value", "10"},
+            {"fps",           "Frames per second of the recording (default: that of the video, 10 for images).", "value", "10"},
             {"no-background", "Skip background subtraction, for images that are already corrected."}
         });
         args.process(a);
-        return trackFolder(args);
+        return track(args);
     }
     
     MainGUI w;

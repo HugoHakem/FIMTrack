@@ -23,7 +23,7 @@ endif()
 find_package(Qt5 REQUIRED COMPONENTS Core Gui Widgets PrintSupport)
 find_package(OpenCV REQUIRED)
 # OpenCV 5 moved initUndistortRectifyMap from calib3d into imgproc
-set(FIMTRACK_OPENCV_LIBS opencv_core opencv_imgproc opencv_imgcodecs)
+set(FIMTRACK_OPENCV_LIBS opencv_core opencv_imgproc opencv_imgcodecs opencv_videoio)
 if(OpenCV_VERSION_MAJOR LESS 5)
     list(APPEND FIMTRACK_OPENCV_LIBS opencv_calib3d)
 endif()

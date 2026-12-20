@@ -5,10 +5,13 @@
  */
 #include "Configuration/TrackerConfig.hpp"
 #include "Control/Tracker.hpp"
+#include "Control/VideoImporter.hpp"
 #include "GUI/MainGUI.hpp"
 #include "GUI/ResultsViewer.hpp"
 #include "GUI/TrackerScene.hpp"
 #include "Utility/NaturalSort.hpp"
+
+#include <opencv2/videoio.hpp>
 
 #include <QtTest>
 #include <QtWidgets>
@@ -238,6 +241,107 @@ private slots:
         files = QStringList{"b10", "B9", "a-00010", "a-00002", "a", "b010"};
         NaturalSort::sort(files);
         QCOMPARE(files, QStringList({"a", "a-00002", "a-00010", "B9", "b010", "b10"}));
+    }
+    
+    void video()
+    {
+        QTemporaryDir dir;
+        QString const path = dir.filePath("My larvae.avi");
+        {
+            cv::VideoWriter writer(path.toStdString(), cv::VideoWriter::fourcc('M', 'J', 'P', 'G'), 25, cv::Size(320, 240));
+            QVERIFY(writer.isOpened());
+            for (int t = 0; t < 12; ++t) writer.write(cv::Mat(240, 320, CV_8UC3, cv::Scalar::all(20 + 15 * t)));
+        }
+        double const fps = CameraParameter::dFPS;
+        MainGUI w;
+        auto* tree = find<QTreeWidget>(&w, "treeView");
+        _files = {{path}};
+        click(&w, "btnLoad");
+        QCOMPARE(tree->topLevelItemCount(), 1);
+        QCOMPARE(tree->topLevelItem(0)->childCount(), 12);
+        QCOMPARE(CameraParameter::dFPS, 25.0);
+        CameraParameter::dFPS = fps;
+        QDir const frames(dir.filePath("My larvae_frames"));
+        QStringList const images = frames.entryList({"*.png"}, QDir::Files);
+        QCOMPARE(images.size(), 12);
+        for (int t = 0; t < 12; ++t)
+        {
+            cv::Mat const image = cv::imread(frames.filePath(images[t]).toStdString(), cv::IMREAD_UNCHANGED);
+            QCOMPARE(image.type(), CV_8UC1);
+            QVERIFY(std::abs(cv::mean(image)[0] - (20 + 15 * t)) < 2); // frames in order, gray values kept
+        }
+        
+        // loading again uses the same frames; a folder with other content is left alone
+        QCOMPARE(VideoImporter::import(path).images.size(), 12);
+        QVERIFY(!QFileInfo::exists(dir.filePath("My larvae_frames_2")));
+        QVERIFY(QFile::remove(frames.filePath(images[3])));
+        QVERIFY(VideoImporter::import(path).images.value(0).contains("_frames_2"));
+        QCOMPARE(frames.entryList({"*.png"}, QDir::Files).size(), 11);
+        
+        // cancelled and unreadable videos leave nothing behind
+        QStringList const before = QDir(dir.path()).entryList();
+        QVERIFY(QFile::remove(frames.filePath(images[4])));
+        QVERIFY(QDir(dir.filePath("My larvae_frames_2")).removeRecursively());
+        QVERIFY(VideoImporter::import(path, [](int n, int) { return n < 5; }).images.isEmpty());
+        QVERIFY(!QFileInfo::exists(dir.filePath("My larvae_frames_2")));
+        QCOMPARE(QDir(dir.path()).entryList().size(), before.size() - 1);
+        QFile broken(dir.filePath("broken.mp4"));
+        QVERIFY(broken.open(QIODevice::WriteOnly) && broken.write("no video") > 0);
+        broken.close();
+        QVERIFY(!VideoImporter::import(broken.fileName()).error.isEmpty());
+    }
+    
+    void uncompressedVideo_data()
+    {
+        QTest::addColumn<int>("width");
+        QTest::addColumn<int>("bits");
+        QTest::newRow("gray palette") << 300 << 8;
+        QTest::newRow("RGB") << 300 << 24;
+        QTest::newRow("RGB, padded rows") << 301 << 24;
+        QTest::newRow("RGB, 32 bit") << 301 << 32;
+    }
+    void uncompressedVideo() // rows from bottom to top, as most programs write them
+    {
+        QFETCH(int, width);
+        QFETCH(int, bits);
+        int const height = 200, frames = 3, row = (width * bits / 8 + 3) / 4 * 4, size = row * height;
+        auto le = [](std::initializer_list<int> values) {
+            QByteArray a;
+            for (int v : values) for (int i = 0; i < 4; ++i) a.append(static_cast<char>(v >> (8 * i)));
+            return a;
+        };
+        auto chunk = [&](char const* id, QByteArray const& data) { return QByteArray(id) + le({int(data.size())}) + data; };
+        QByteArray format = le({40, width, height, 1 | bits << 16, 0, size, 0, 0, bits == 8 ? 256 : 0, 0});
+        if (bits == 8) for (int g = 0; g < 256; ++g) format += le({g | g << 8 | g << 16});
+        QByteArray const header = "hdrl" + chunk("avih", le({40000, 0, 0, 0x10, frames, 0, 1, size, width, height, 0, 0, 0, 0})) +
+            chunk("LIST", "strl" + chunk("strh", "vidsDIB " + le({0, 0, 0, 1, 25, 0, frames, size, -1, 0, 0, width | height << 16})) + chunk("strf", format));
+        QByteArray movie = "movi", index;
+        for (int t = 0; t < frames; ++t)
+        {
+            QByteArray image(size, char(10));
+            for (int y = 20; y < 30; ++y) // bright square near the upper left corner, moving right
+                image.replace((height - 1 - y) * row + (40 + 50 * t) * bits / 8, 10 * bits / 8, QByteArray(10 * bits / 8, char(200)));
+            index += "00db" + le({0x10, int(movie.size()), size});
+            movie += chunk("00db", image);
+        }
+        QTemporaryDir dir;
+        QFile file(dir.filePath("raw.avi"));
+        QVERIFY(file.open(QIODevice::WriteOnly));
+        file.write(chunk("RIFF", "AVI " + chunk("LIST", header) + chunk("LIST", movie) + chunk("idx1", index)));
+        file.close();
+        
+        VideoImporter::Result const video = VideoImporter::import(file.fileName());
+        QCOMPARE(video.error + video.warning, QString());
+        QCOMPARE(video.images.size(), frames);
+        QCOMPARE(video.fps, 25.0);
+        for (int t = 0; t < frames; ++t)
+        {
+            cv::Mat expected(height, width, CV_8UC1, cv::Scalar(10));
+            expected(cv::Rect(40 + 50 * t, 20, 10, 10)) = 200;
+            cv::Mat const image = cv::imread(video.images[t].toStdString(), cv::IMREAD_UNCHANGED);
+            QCOMPARE(image.size(), expected.size());
+            QCOMPARE(cv::norm(image, expected, cv::NORM_INF), 0.0);
+        }
     }
     
     void nothingDetected()
