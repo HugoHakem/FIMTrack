@@ -36,6 +36,27 @@
 #include <QRandomGenerator>
 #include "Utility/NaturalSort.hpp"
 
+namespace
+{
+    /** A visible tab widget measures all its tabs after each change, which takes minutes with thousands of larvae. */
+    class HiddenWhileChanging
+    {
+        QWidget* const     _widget;
+        bool const         _wasHidden;
+        QPointer<QWidget>  _focus;
+    public:
+        explicit HiddenWhileChanging(QWidget* widget) : _widget(widget), _wasHidden(widget->isHidden()), _focus(QApplication::focusWidget())
+        {
+            _widget->hide();
+        }
+        ~HiddenWhileChanging()
+        {
+            _widget->setVisible(!_wasHidden);
+            if (_focus && _focus != QApplication::focusWidget()) _focus->setFocus();
+        }
+    };
+}
+
 ResultsViewer::ResultsViewer(QWidget *parent) :
     QDialog(parent),
     ui(new Ui::ResultsViewer)
@@ -337,9 +358,12 @@ void ResultsViewer::disconnectTab(int index)
 
 void ResultsViewer::resetAndClear()
 {
-    while(ui->larvaTabWidget->count() > 0)
     {
-        removeTabByIndex(0);
+        HiddenWhileChanging const hidden(ui->larvaTabWidget);
+        while(ui->larvaTabWidget->count() > 0)
+        {
+            removeTabByIndex(ui->larvaTabWidget->count() - 1);
+        }
     }
     
     mCurrentTimestep = 0;
@@ -593,6 +617,7 @@ void ResultsViewer::setupBaseGUIElements()
 
 void ResultsViewer::setupLarvaeTabs()
 {
+    HiddenWhileChanging const hidden(ui->larvaTabWidget);
     // create one tab for each Larva
     for (int i = 0; i < mLarvaeContainer.getNumberOfLarvae(); ++i)
     {
@@ -625,24 +650,20 @@ void ResultsViewer::addTab()
 
 void ResultsViewer::updateLarvaeTabs()
 {
-    QPair<QVector<uint>, QVector<uint> > visibilities = mLarvaeContainer.getVisibleLarvaID(mCurrentTimestep);
-    int tabIndex;
+    QPair<QVector<uint>, QVector<uint> > const visibilities = mLarvaeContainer.getVisibleLarvaID(mCurrentTimestep);
+    QSet<uint> const visible(visibilities.first.begin(), visibilities.first.end());
     
-    foreach(uint i, visibilities.first)
+    // first enable, then disable, so that the current tab can move to a visible larva
+    QVector<int> changed[2];
+    for (int i = 0; i < ui->larvaTabWidget->count(); ++i)
     {
-        if(findLarvaTab(i, tabIndex))
-        {
-            ui->larvaTabWidget->setTabEnabled(tabIndex, true);
-        }
+        bool const enable = visible.contains(larvaIDOfTab(i));
+        if (enable != ui->larvaTabWidget->isTabEnabled(i)) changed[enable ? 0 : 1] << i;
     }
-    
-    foreach(uint i, visibilities.second)
-    {
-        if(findLarvaTab(i, tabIndex))
-        {
-            ui->larvaTabWidget->setTabEnabled(tabIndex, false);
-        }
-    }
+    if (changed[0].isEmpty() && changed[1].isEmpty()) return;
+    HiddenWhileChanging const hidden(ui->larvaTabWidget);
+    for (int i : changed[0]) ui->larvaTabWidget->setTabEnabled(i, true);
+    for (int i : changed[1]) ui->larvaTabWidget->setTabEnabled(i, false);
 }
 
 void ResultsViewer::updateLarvaePath(uint larvaID)
@@ -680,13 +701,16 @@ void ResultsViewer::removeTabByIndex(int tabIndex)
     }
 }
 
+uint ResultsViewer::larvaIDOfTab(int index) const
+{
+    return ui->larvaTabWidget->tabText(index).section(' ', -1).toUInt();
+}
+
 bool ResultsViewer::findLarvaTab(uint larvaID, int& index)
 {
-    QStringList l;
     for(int i = 0; i < ui->larvaTabWidget->count(); ++i)
     {
-        l = ui->larvaTabWidget->tabText(i).split(" ");
-        if(larvaID == l.value(l.size()-1).toUInt())
+        if(larvaID == larvaIDOfTab(i))
         {
             index = i;
             return true;

@@ -108,6 +108,7 @@ private slots:
     void removeTabByLarvaID(uint larvaID);
     void removeTabByIndex(int tabIndex);
     bool findLarvaTab(uint larvaID, int &index);
+    uint larvaIDOfTab(int index) const;
     void updateLarvaPointer();
     
     void saveResultLarvae();

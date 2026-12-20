@@ -33,6 +33,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com).
   them. It can also show the background, and the image after the subtraction. Until the background is
   calculated (the first *Preview* of a job), images are shown without marks.
 - The background is calculated on several processor cores, and reused as long as the images stay the same.
+- *Results Viewer:* loads much faster with many tracks (6 instead of 50 seconds for 3,000 tracks on a Mac).
 
 ### Fixed
 
