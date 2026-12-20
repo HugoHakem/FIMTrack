@@ -404,7 +404,7 @@ void TrackerSceneLarva::removeFromScene()
     this->mScene->removeItem(this->mSilhouette);
     delete this->mSilhouette;
     
-    foreach (TrackerSceneLarvaCircle* c, this->mCircles) 
+    for(TrackerSceneLarvaCircle* c : this->mCircles) 
     {
         this->mScene->removeItem(c);
         delete c;
@@ -427,7 +427,7 @@ void TrackerSceneLarva::prepareForSave(bool prepare)
         this->mPath->setVisible(prepare);
         this->mDistance2Origin->setVisible(!prepare);
         
-        foreach(TrackerSceneLarvaCircle* c, this->mCircles)
+        for(TrackerSceneLarvaCircle* c : this->mCircles)
         {
             c->setVisible(!prepare);
         }

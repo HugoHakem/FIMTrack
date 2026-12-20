@@ -34,7 +34,9 @@
 #ifndef FIMTRACK_HPP
 #define FIMTRACK_HPP
 
+#ifndef _USE_MATH_DEFINES
 #define _USE_MATH_DEFINES
+#endif
 
 #include <opencv2/opencv.hpp>
 #include <QDebug>

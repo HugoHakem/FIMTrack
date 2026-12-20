@@ -61,7 +61,11 @@ void Logger::saveLog()
     fileName.append(".txt");
 
     outfile.setFileName(fileName);
-    outfile.open(QIODevice::Append | QIODevice::Text);
+    if (!outfile.open(QIODevice::Append | QIODevice::Text))
+    {
+        qWarning() << "Can't save the log:" << fileName;
+        return;
+    }
 
     QTextStream out(&outfile);
     for (int i = 0; i < Logger::_logList.size(); i++)
@@ -80,7 +84,11 @@ void Logger::saveLog(QString dir)
     fileName.append(".txt");
 
     outfile.setFileName(fileName);
-    outfile.open(QIODevice::Append | QIODevice::Text);
+    if (!outfile.open(QIODevice::Append | QIODevice::Text))
+    {
+        qWarning() << "Can't save the log:" << fileName;
+        return;
+    }
 
     QTextStream out(&outfile);
     for (int i = 0; i < Logger::_logList.size(); i++)

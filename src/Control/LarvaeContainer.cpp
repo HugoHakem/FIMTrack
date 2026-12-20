@@ -54,9 +54,9 @@ void LarvaeContainer::readLarvae(const QString &ymlFileName,
                                      imgPaths,
                                      useUndist);
     double spineLength;
-    foreach(Larva l, this->mLarvae)
+    for(Larva const& l : this->mLarvae)
     {
-        foreach(uint t, l.getAllTimeSteps())
+        for(uint t : l.getAllTimeSteps())
         {
             if(l.getSpineLengthAt(t, spineLength))
             {
@@ -111,7 +111,7 @@ void LarvaeContainer::removeLandmark(const QString name)
     for(size_t i = 0; i < this->mLarvae.size(); ++i)
     {
         timeSteps = this->mLarvae.at(i).getAllTimeSteps();
-        foreach(uint t, timeSteps)
+        for(uint t : timeSteps)
         {
             this->mLarvae[i].parameters[t].distanceToLandmark.erase(stdName);
             this->mLarvae[i].parameters[t].isInLandmark.erase(stdName);
@@ -138,7 +138,7 @@ void LarvaeContainer::removeShortTracks(const uint minTrackLenght)
         }
     }),this->mLarvae.end());
     
-    foreach (uint i, removedLarvae) 
+    for(uint i : removedLarvae) 
     {
         emit sendRemovedResultLarvaID(i);   
     }
@@ -380,7 +380,7 @@ void LarvaeContainer::recalculateLarvaDistanceToOrigin(const size_t larvaIndex)
     std::vector<uint> timeSteps = this->mLarvae.at(larvaIndex).getAllTimeSteps();
     cv::Point p0 = this->mLarvae.at(larvaIndex).getOrigin();
     cv::Point pt;
-    foreach(uint t, timeSteps)
+    for(uint t : timeSteps)
     {
         if(this->mLarvae.at(larvaIndex).getMomentumAt(t, pt))
         {
@@ -488,7 +488,7 @@ void LarvaeContainer::calcLandmarkParameter(QString const& name, QPointF const& 
     for(size_t i = 0; i < this->mLarvae.size(); ++i)
     {
         timeSteps = this->mLarvae.at(i).getAllTimeSteps();
-        foreach(uint t, timeSteps)
+        for(uint t : timeSteps)
         {
             if(this->mLarvae.at(i).getMomentumAt(t, momentum))
             {
@@ -512,7 +512,7 @@ void LarvaeContainer::calcLandmarkParameter(QString const& name, QLineF const& l
     for(size_t i = 0; i < this->mLarvae.size(); ++i)
     {
         timeSteps = this->mLarvae.at(i).getAllTimeSteps();
-        foreach(uint t, timeSteps)
+        for(uint t : timeSteps)
         {
             if(this->mLarvae.at(i).getMomentumAt(t, momentum))
             {
@@ -537,7 +537,7 @@ void LarvaeContainer::calcLandmarkParameter(const QString &name, const QRectF &r
     for(size_t i = 0; i < this->mLarvae.size(); ++i)
     {
         timeSteps = this->mLarvae.at(i).getAllTimeSteps();
-        foreach(uint t, timeSteps)
+        for(uint t : timeSteps)
         {
             if(this->mLarvae.at(i).getMomentumAt(t, momentum))
             {
@@ -586,7 +586,7 @@ void LarvaeContainer::calcBearingAngle(const QString &name, const QPointF &landm
     for(size_t i = 0; i < this->mLarvae.size(); ++i)
     {
         timeSteps = this->mLarvae.at(i).getAllTimeSteps();
-        foreach(const uint t, timeSteps)
+        for(uint const t : timeSteps)
         {
             if(this->mLarvae.at(i).getMomentumAt(t, momentum) && this->mLarvae.at(i).getTailAt(t, tail))
             {
@@ -615,7 +615,7 @@ void LarvaeContainer::calcBearingAngle(const QString& name, const QLineF& l)
     for(size_t i = 0; i < this->mLarvae.size(); ++i)
     {
         timeSteps = this->mLarvae.at(i).getAllTimeSteps();
-        foreach(const uint t, timeSteps)
+        for(uint const t : timeSteps)
         {
             if(this->mLarvae.at(i).getSpineMidPointAt(t, spineMidPoint) && this->mLarvae.at(i).getTailAt(t, tail))
             {
@@ -702,7 +702,7 @@ void LarvaeContainer::processUntrackedLarvae(const uint timePoint)
 QStringList LarvaeContainer::getAllLarvaeIDs() const
 {
     QStringList ids;
-    foreach(auto& l, this->mLarvae)
+    for(auto const& l : this->mLarvae)
     {
         QString id = QString("%1 -> [%2 %3]").arg(QString::number(l.getID())).arg(QString::number(l.getAllTimeSteps().front())).arg(QString::number(l.getAllTimeSteps().back()));
         ids << id;
@@ -827,7 +827,7 @@ bool LarvaeContainer::larvaHasPointInContour(const uint timePoint, const uint la
             }
             else if(!retBool)
             {
-                foreach(auto spinePoint, spine)
+                for(auto const& spinePoint : spine)
                 {
                     int spinePointInContour = cv::pointPolygonTest(rawLarvaContour, spinePoint, false);
                     if (spinePointInContour > 0)
@@ -1057,7 +1057,7 @@ QVector<double> LarvaeContainer::getAllIsWellOriented(const uint larvaID)
     bool val;
     if(this->getIndexOfLarva(larvaID, i))
     {
-        foreach(uint t, this->mLarvae.at(i).getAllTimeSteps())
+        for(uint t : this->mLarvae.at(i).getAllTimeSteps())
         {
             if(this->mLarvae.at(i).getIsWellOrientedAt(t, val))
             {
@@ -1947,7 +1947,7 @@ void LarvaeContainer::updateLarvaParameterAfterHeadTailInterpolation()
         this->updateLarvaAccumulatedDistance(i);
         this->updateLarvaDistance2Origin(i);
         std::vector<uint> time = mLarvae.at(i).getAllTimeSteps();
-        foreach (uint t, time) {
+        for(uint t : time) {
             this->updateGoPhaseIndicator(i, t);
             this->updateIsCoiledIndicator(i, t);
             this->updateMovementDirection(i, t);

@@ -29,8 +29,14 @@ build:
         set -euxo pipefail
         find "$SRC_DIR/qcustomplot" -name 'qcustomplot.h' -exec cp {} "$SRC_DIR/src/Utility/" \;
         find "$SRC_DIR/qcustomplot" -name 'qcustomplot.cpp' -exec cp {} "$SRC_DIR/src/Utility/" \;
+        # conda-forge's default for Intel Macs (10.9) is older than Qt 6 and OpenCV need
+        MACOS_TARGET=""
+        if [ "$(uname)" = "Darwin" ]; then
+          export MACOSX_DEPLOYMENT_TARGET=12.0
+          MACOS_TARGET="-DCMAKE_OSX_DEPLOYMENT_TARGET=12.0"
+        fi
         cmake -S "$SRC_DIR/src" -B build -GNinja \
-          ${CMAKE_ARGS:-} \
+          ${CMAKE_ARGS:-} $MACOS_TARGET \
           -DCMAKE_BUILD_TYPE=Release \
           -DCMAKE_INSTALL_PREFIX="$PREFIX" \
           -DCMAKE_PREFIX_PATH="$PREFIX"
@@ -58,7 +64,7 @@ about:
   description: |
     FIMTrack is a graphical application for tracking Drosophila larvae and
     extracting locomotion and posture features from FIM (FTIR-based Imaging
-    Method) image sequences. Built with CMake, Qt5 and OpenCV 4.
+    Method) image sequences. Built with CMake, Qt 6 and OpenCV.
   license: GPL-3.0-or-later
   license_file: LICENSE.txt
   homepage: https://github.com/i-git/FIMTrack

@@ -105,7 +105,7 @@ void Preprocessor::borderRestriction(contours_t &contours, const Mat& img, bool 
             cv::convexHull(contour, convexHull);
             
             // for every point of the convex hull ...
-            foreach(cv::Point p, convexHull)
+            for(cv::Point const& p : convexHull)
             {
                 // check, if at least one of the four neighbours lies outside the ROI
                 if(img.at<uchar>(p.y-1,p.x-1) == 0

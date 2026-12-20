@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.20)
 
 # Must be set before project() to take effect
 if(APPLE AND NOT CMAKE_OSX_DEPLOYMENT_TARGET)
-    set(CMAKE_OSX_DEPLOYMENT_TARGET "11.0" CACHE STRING "Minimum macOS version")
+    set(CMAKE_OSX_DEPLOYMENT_TARGET "12.0" CACHE STRING "Minimum macOS version")
 endif()
 
 project(FIMTrack VERSION 2.1.0 LANGUAGES CXX)
@@ -36,6 +36,9 @@ set(QCUSTOMPLOT_DIR "${CMAKE_CURRENT_SOURCE_DIR}/Utility")
 set(QCUSTOMPLOT_SOURCES)
 if(NOT EXISTS "${QCUSTOMPLOT_DIR}/qcustomplot.cpp")
     include(FetchContent)
+    if(POLICY CMP0135)
+        cmake_policy(SET CMP0135 NEW)
+    endif()
     FetchContent_Declare(qcustomplot
         URL https://www.qcustomplot.com/release/2.1.1/QCustomPlot-source.tar.gz
         URL_HASH SHA256=5e2d22dec779db8f01f357cbdb25e54fbcf971adaee75eae8d7ad2444487182f
@@ -44,6 +47,9 @@ if(NOT EXISTS "${QCUSTOMPLOT_DIR}/qcustomplot.cpp")
     set(QCUSTOMPLOT_DIR "${qcustomplot_SOURCE_DIR}")
     set(QCUSTOMPLOT_SOURCES "${QCUSTOMPLOT_DIR}/qcustomplot.cpp" "${QCUSTOMPLOT_DIR}/qcustomplot.h")
 endif()
+
+# warnings about code that is not ours
+set_source_files_properties(${QCUSTOMPLOT_SOURCES} PROPERTIES COMPILE_OPTIONS "$<IF:$<CXX_COMPILER_ID:MSVC>,/w,-w>")
 
 # --- Sources ---
 file(GLOB_RECURSE SOURCES CONFIGURE_DEPENDS

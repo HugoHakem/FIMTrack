@@ -104,12 +104,10 @@ bool LarvaTab::canChangeTime()
     if(this->mModified)
     {
         QMessageBox msgBox(
+                    QMessageBox::Warning,
                     QString::fromUtf8("Not Saved Modifications on Larva ").append(this->mSceneLarva->getID()),
                     QString::fromUtf8("The larva has been modified manually. Prior to the change of the frame, the modification must be saved."),
-                    QMessageBox::Warning,
-                    QMessageBox::Save,
-                    QMessageBox::Discard,
-                    QMessageBox::Cancel);		
+                    QMessageBox::Save | QMessageBox::Discard | QMessageBox::Cancel);		
         int ret = msgBox.exec();
         
         switch (ret)
