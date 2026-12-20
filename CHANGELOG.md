@@ -3,12 +3,6 @@
 Changes of this fork compared with [FIMTrack 2.1](https://github.com/i-git/FIMTrack).
 The format follows [Keep a Changelog](https://keepachangelog.com).
 
-## [Unreleased]
-
-### Fixed
-
-- Builds with OpenCV 5.0, which has the contour functions in a module of its own.
-
 ## [2.2.0] - 2026-12-20
 
 ### Added
@@ -70,6 +64,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com).
 - Cancelling *Load Camera Setting* discarded the current calibration.
 - macOS: Cmd+A did not work in the file windows. It may still select only a part of a long list, so FIMTrack now
   asks whether to load the whole sequence if only a part of it was selected.
+- FIMTrack could not be built with OpenCV 5.0, which has the contour functions in a module of its own.
 
 ### Known limitations
 

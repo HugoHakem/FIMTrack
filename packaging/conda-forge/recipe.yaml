@@ -11,9 +11,6 @@ package:
 source:
   - url: https://github.com/HugoHakem/FIMTrack/archive/refs/tags/v${{ version }}.tar.gz
     sha256: 64c88c7635a5c3d972d978f445293a02a18738bea57cf561c2a37f7136178d01
-    patches:
-      # builds with OpenCV 5.0; already in FIMTrack's next version
-      - opencv-5.0.patch
   # QCustomPlot 2.1.1 is not on conda-forge; its two files are built into FIMTrack
   - url: https://www.qcustomplot.com/release/2.1.1/QCustomPlot-source.tar.gz
     sha256: 5e2d22dec779db8f01f357cbdb25e54fbcf971adaee75eae8d7ad2444487182f
