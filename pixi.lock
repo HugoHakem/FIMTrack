@@ -3469,7 +3469,7 @@ packages:
   timestamp: 1796862688520
 - conda: .
   name: fimtrack
-  version: 2.1.0
+  version: 2.2.0
   build: h0dc7051_0
   subdir: osx-64
   depends:
@@ -3479,13 +3479,13 @@ packages:
   - libopencv >=5.1.0,<5.1.1.0a0
   license: GPL-3.0-or-later
   input:
-    hash: 3c8837e1b1a62b723800530790a80ab9bf29f7615ae9cd280d7338c7819fee51
+    hash: 9444fa2760845e5ffa5d3fd7576d82cc307dff6368f543ebd1e89f6c20aaaef5
     globs:
     - recipe.yaml
     - variants.yaml
 - conda: .
   name: fimtrack
-  version: 2.1.0
+  version: 2.2.0
   build: h60d57d3_0
   subdir: osx-arm64
   depends:
@@ -3495,13 +3495,13 @@ packages:
   - libopencv >=5.1.0,<5.1.1.0a0
   license: GPL-3.0-or-later
   input:
-    hash: 3c8837e1b1a62b723800530790a80ab9bf29f7615ae9cd280d7338c7819fee51
+    hash: 9444fa2760845e5ffa5d3fd7576d82cc307dff6368f543ebd1e89f6c20aaaef5
     globs:
     - recipe.yaml
     - variants.yaml
 - conda: .
   name: fimtrack
-  version: 2.1.0
+  version: 2.2.0
   build: h9490d1a_0
   subdir: win-64
   depends:
@@ -3512,13 +3512,13 @@ packages:
   - libopencv >=5.1.0,<5.1.1.0a0
   license: GPL-3.0-or-later
   input:
-    hash: 3c8837e1b1a62b723800530790a80ab9bf29f7615ae9cd280d7338c7819fee51
+    hash: 9444fa2760845e5ffa5d3fd7576d82cc307dff6368f543ebd1e89f6c20aaaef5
     globs:
     - recipe.yaml
     - variants.yaml
 - conda: .
   name: fimtrack
-  version: 2.1.0
+  version: 2.2.0
   build: hb0f4dca_0
   subdir: linux-64
   depends:
@@ -3529,7 +3529,7 @@ packages:
   - libopencv >=5.1.0,<5.1.1.0a0
   license: GPL-3.0-or-later
   input:
-    hash: 3c8837e1b1a62b723800530790a80ab9bf29f7615ae9cd280d7338c7819fee51
+    hash: 9444fa2760845e5ffa5d3fd7576d82cc307dff6368f543ebd1e89f6c20aaaef5
     globs:
     - recipe.yaml
     - variants.yaml

@@ -92,6 +92,6 @@ them: please open an issue if you do, or if you would like to contribute one.
 - **Connection to another tracker**, see above.
 - **Automatic thresholds and larva numbers from DeepLabCut tracks**, as in the
   [LUMAIS version](https://github.com/LUMAIS/FIMTrack). Needs a trained DeepLabCut model.
-- **Installation from conda-forge**, without downloading the source code. Planned after the next release.
+- **Installation from conda-forge**, without downloading the source code. Planned.
 
 Changes and known limitations are listed in [CHANGELOG.md](CHANGELOG.md).

@@ -8,7 +8,7 @@ fimtrack = { path = "." }
 
 [package]
 name = "fimtrack"
-version = "2.1.0"
+version = "2.2.0"
 
 [package.build]
 # no version pin: each pixi release only supports a range of backend versions

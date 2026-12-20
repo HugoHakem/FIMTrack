@@ -3,7 +3,7 @@
 Changes of this fork compared with [FIMTrack 2.1](https://github.com/i-git/FIMTrack).
 The format follows [Keep a Changelog](https://keepachangelog.com).
 
-## [Unreleased]
+## [2.2.0] - 2026-12-20
 
 ### Added
 - Installation with [pixi](https://pixi.sh) on macOS, Linux and Windows.

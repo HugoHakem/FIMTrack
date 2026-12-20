@@ -5,7 +5,7 @@ if(APPLE AND NOT CMAKE_OSX_DEPLOYMENT_TARGET)
     set(CMAKE_OSX_DEPLOYMENT_TARGET "12.0" CACHE STRING "Minimum macOS version")
 endif()
 
-project(FIMTrack VERSION 2.1.0 LANGUAGES CXX)
+project(FIMTrack VERSION 2.2.0 LANGUAGES CXX)
 
 # --- Configuration ---
 set(CMAKE_CXX_STANDARD 17)
