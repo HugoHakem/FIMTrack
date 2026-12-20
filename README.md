@@ -28,42 +28,39 @@ Details can be found in
 For more informations contact fim[AT]uni-muenster[DOT]de
 
 
-## Building FIMTrack
+## Installing FIMTrack
 
-First download [QCustomPlot](http://www.qcustomplot.com/) (ver. 1.3.2) and place the header file `qcustomplot.h` and the source files `qcustomplot.cpp` in the `Utility` folder of FIMTrack.
+### As an app
+Download the file for your system from the *Releases* page of this repository. Nothing else needs to
+be installed.
 
-### Linux
-These are instructions for Ubuntu/Debian systems, the packages should be similar on other distributions.
+- **macOS** (`.dmg`): open it and drag FIMTrack to *Applications*. The app is not signed with an Apple
+  developer certificate, so macOS blocks it the first time: open *System Settings > Privacy &
+  Security* and click *Open Anyway*.
+- **Linux** (`.tar.gz`): extract it and start `FIMTrack` in the extracted folder. Tested on
+  Ubuntu 22.04. Needs a graphics driver (`libGL`), which every desktop installation has.
+- **Windows** (`.zip`): extract it and start `FIMTrack.exe`. Not tested yet.
 
-#### Dependencies
-        sudo apt-get install git libopencv-dev qt5-default g++
+### With pixi
+Install [pixi](https://pixi.sh), then:
 
-#### Building
-        git clone https://github.com/i-git/FIMTrack.git FIMTrack
+        git clone https://github.com/HugoHakem/FIMTrack.git
         cd FIMTrack
-        qmake FIMTrack.pro
-        make
-        cd build/release/bin
-        ./FIMTrack
+        pixi run start
 
-### OS X El Capitan 10.11 and Yosemite 10.10
-We suggest to use Xcode and [Homebrew](http://brew.sh/) for building FIMTrack on Mac OS X.
+## Tracking without the window
+`FIMTrack --track <folder>` tracks all images of a folder and writes the usual output folder next to
+them, for example to process many recordings with a script. `FIMTrack --help` lists the options.
 
-#### Dependencies
-* Git
-    * `sudo brew install git`
-* OpenCV
-    * `sudo brew tap homebrew/science`
-    * `sudo brew install opencv --c++11`
-* Qt
-    * `sudo brew tap homebrew/versions`
-    * `sudo brew install qt5`
-    * `sudo brew link --force qt5`
+        pixi run FIMTrack --track my_images --gray 40 --min-area 200 --max-area 500 --fps 10
 
-#### Building
-        git clone https://github.com/i-git/FIMTrack.git FIMTrack
-        cd FIMTrack
-        qmake FIMTrack.pro
-        make
-        cd build/release/bin
-        ./FIMTrack
+## Developing
+        pixi run -e test test        # automated GUI test, does not open a window
+        pixi run -e bundle bundle    # stand-alone app in dist/
+
+To build without pixi you need CMake 3.20, Qt 5.15 and OpenCV 4 or 5:
+
+        cmake -S src -B build -DCMAKE_BUILD_TYPE=Release
+        cmake --build build
+
+Changes are listed in [CHANGELOG.md](CHANGELOG.md).

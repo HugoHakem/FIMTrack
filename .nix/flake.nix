@@ -43,7 +43,8 @@
       {
         devShells = {
           default =
-            mkShell {
+            # No compiler and no Apple SDK from nix: they would break the conda-forge compilers of pixi
+            mkShellNoCC.override { stdenv = stdenvNoCC.override { extraBuildInputs = [ ]; }; } {
               packages = packages;
               shellHook = ''
                 # Avoid annoying prompts from keyring libraries asking for gnome-keyring, kwallet, etc. (especially useful on headless servers).

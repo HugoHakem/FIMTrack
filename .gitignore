@@ -386,3 +386,4 @@ _Pvt_Extensions
 
 # macOS
 .DS_Store
+dist/
