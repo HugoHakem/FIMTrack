@@ -18,9 +18,19 @@ The format follows [Keep a Changelog](https://keepachangelog.com).
   images that are already corrected.
 - Automated test that clicks through the main window and the Results Viewer: `pixi run test`.
 - A warning in the log when no larvae are found.
+- A warning when images seem to be missing in a sequence, judged by the numbers in the file names.
+- Total brightness of each larva (`brightness`): the sum of the original gray values inside its contour,
+  in the table (last rows, all others stay where they were), the Results Viewer and the plots. Compare
+  it only between recordings with the same lighting and camera settings. It is empty for results of
+  earlier versions, and for time steps copied in the Results Viewer until the larva is edited there.
 
 ### Changed
 - Builds with CMake, Qt 6 (or 5.15) and OpenCV 4 or 5. QCustomPlot 2.1 is downloaded automatically.
+- *Preview* marks the larvae that tracking will detect. It used to ignore the background and the regions
+  of interest, so motionless larvae or the edge of the plate looked detected although tracking ignores
+  them. It can also show the background, and the image after the subtraction. Until the background is
+  calculated (the first *Preview* of a job), images are shown without marks.
+- The background is calculated on several processor cores, and reused as long as the images stay the same.
 
 ### Fixed
 
@@ -52,4 +62,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com).
   and movement direction are calculated over one second, with the FPS that is set at that moment.
 - The *go phase* uses a speed threshold derived from "Max Larvae Area", so compare it only between
   recordings tracked with the same settings.
-- FIMTrack does not warn about missing images in a sequence (for videos it does).
+- Images missing at the start or the end of a sequence can't be noticed, nor those in files without a
+  running number.
+- With a camera calibration, tracking corrects the background but not the images, so the two don't match
+  exactly, and *Preview* (which corrects both) may differ from the tracking. The same happens in
+  FIMTrack 2.1. Recordings without a calibration are not affected.

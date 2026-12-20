@@ -512,6 +512,19 @@ void OutputGenerator::writeCSVFile(std::string const& path,
         }
     }
     
+    // write brightness (last, so that all other rows stay where they were in earlier versions)
+    for (size_t t = 0; t < movieLength; ++t)
+    {
+        ofs << "brightness(" << t << ")";
+        
+        for (auto const& l : larvae)
+        {
+            ofs << "," << l.getStrBrightness(t);
+        }
+        
+        ofs << std::endl;
+    }
+    
     ofs.flush();
     ofs.close();
     

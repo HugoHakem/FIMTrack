@@ -40,11 +40,12 @@ using std::vector;
 RawLarva::RawLarva(const contour_t& _contour, Mat const & img)
 {
 
-    Q_UNUSED(img);
     contour=_contour;
 
     // set the contour area value
     area = contourArea(contour);
+
+    brightness = Calc::calcBrightness(contour, img);
 
     // number of discrete spine points
     int nPoints = 5;

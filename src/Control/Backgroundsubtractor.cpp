@@ -32,25 +32,110 @@
  *****************************************************************************/
 #include "Backgroundsubtractor.hpp"
 
-Backgroundsubtractor::Backgroundsubtractor(std::vector<std::string> const& imagePaths, Undistorter const& undist, QObject* parent) 
+#include <list>
+
+#include <QCryptographicHash>
+#include <QDateTime>
+#include <QFileInfo>
+#include <QMutex>
+
+#include "QtOpencvCore.hpp"
+
+namespace
+{
+/* The last calculated backgrounds, shared by Preview (main thread) and tracking (its own thread) */
+struct CachedBackground
+{
+    QByteArray key;
+    cv::Mat    image;
+};
+std::list<CachedBackground> cache;
+QMutex                      cacheMutex;
+size_t const                cacheSize = 4;
+
+/* Which images the background is calculated from. The first image is always included. */
+std::vector<std::string> imagesForBackground(std::vector<std::string> const& paths)
+{
+    if (BackgroundSubstraction::bUseDefault)
+    {
+        return paths;
+    }
+    std::vector<std::string> used{paths.at(0)};
+    size_t const to     = std::min<size_t>(paths.size(), std::max(0, static_cast<int>(BackgroundSubstraction::iToImage)));
+    size_t const offset = std::max(1, static_cast<int>(BackgroundSubstraction::iOffset));
+    for (size_t i = std::max(0, static_cast<int>(BackgroundSubstraction::iFromImage)); i < to; i += offset)
+    {
+        used.push_back(paths[i]);
+    }
+    return used;
+}
+
+/* Changes if other images are used, or if one of them is modified */
+QByteArray cacheKey(std::vector<std::string> const& used)
+{
+    QCryptographicHash hash(QCryptographicHash::Sha1);
+    for (std::string const& path : used)
+    {
+        QFileInfo const file(QtOpencvCore::str2qstr(path));
+        hash.addData(file.absoluteFilePath().toUtf8());
+        hash.addData(QByteArray(1, '\0') + QByteArray::number(file.size()) + ' ' + QByteArray::number(file.lastModified().toMSecsSinceEpoch()) + '\n');
+    }
+    return hash.result();
+}
+
+cv::Mat cached(QByteArray const& key)
+{
+    QMutexLocker const lock(&cacheMutex);
+    for (CachedBackground const& b : cache)
+    {
+        if (b.key == key) return b.image;
+    }
+    return cv::Mat();
+}
+}
+
+Backgroundsubtractor::Backgroundsubtractor(std::vector<std::string> const& imagePaths, Undistorter const& undist, QObject* parent, Progress const& progress)
     : QObject(parent)
 {
     connect(this, SIGNAL(sendLogMessage(QString, LOGLEVEL)), Logger::getInstance(), SLOT(handleLogMessage(QString, LOGLEVEL)));
     
     if (!BackgroundSubstraction::bEnabled)
     {
-        this->readImage(imagePaths.at(0), this->_backgroundImage);
+        this->_backgroundImage = cv::imread(imagePaths.at(0), cv::IMREAD_GRAYSCALE);
         this->_backgroundImage.setTo(0);
+        return;
     }
-    else if (BackgroundSubstraction::bUseDefault)
+    
+    std::vector<std::string> const used = imagesForBackground(imagePaths);
+    QByteArray const key = cacheKey(used);
+    this->_backgroundImage = cached(key);
+    if (this->_backgroundImage.empty())
     {
-        this->_stepSize = 1;
-        this->generateBackgroundImage(imagePaths, undist);
+        this->generateBackgroundImage(used, progress);
+        if (this->_backgroundImage.empty())
+        {
+            return; // cancelled, or no readable image
+        }
+        QMutexLocker const lock(&cacheMutex);
+        cache.push_front({key, this->_backgroundImage});
+        if (cache.size() > cacheSize) cache.pop_back();
     }
     else
     {
-        this->generateBackgroundImage(imagePaths, BackgroundSubstraction::iFromImage, BackgroundSubstraction::iOffset, BackgroundSubstraction::iToImage, undist);
+        emit sendLogMessage(QString("Use the Backgroundimage that is already calculated"), INFO);
     }
+    
+    if (undist.isReady())
+    {
+        cv::Mat dst; // a new image: the one in the cache must stay as it is
+        undist.getUndistortImage(this->_backgroundImage, dst);
+        this->_backgroundImage = dst;
+    }
+}
+
+bool Backgroundsubtractor::isCalculated(std::vector<std::string> const& imagePaths)
+{
+    return !BackgroundSubstraction::bEnabled || !cached(cacheKey(imagesForBackground(imagePaths))).empty();
 }
 
 void Backgroundsubtractor::substract(cv::Mat const& src, cv::Mat& dst) const
@@ -83,87 +168,36 @@ void Backgroundsubtractor::subtractViaThresh(cv::Mat const& src, int const gThre
     }
 }
 
-void Backgroundsubtractor::readImage(std::string const& path, cv::Mat& dst)
+void Backgroundsubtractor::generateBackgroundImage(std::vector<std::string> const& paths, Progress const& progress)
 {
-    dst = cv::imread(path, cv::IMREAD_GRAYSCALE);
-}
-
-void Backgroundsubtractor::updateBackgroundImage(cv::Mat const& grayImage)
-{
-    cv::min(this->_backgroundImage, grayImage, this->_backgroundImage);
-}
-
-void Backgroundsubtractor::generateBackgroundImage(std::vector<std::string> const& imagePaths, Undistorter const& undist)
-{
-    /* are there some images in the imagelist */
-    assert(imagePaths.size() > 0);
+    emit sendLogMessage(QString("Start calculating Backgroundimage from %1 images").arg(paths.size()), INFO);
     
-    cv::Mat grayImage;
-    
-    /* read the first image as the first backgroundimage */
-    this->readImage(imagePaths.at(0), this->_backgroundImage);
-    
-    if (!this->_backgroundImage.empty())
+    // images are read in parallel, in blocks to limit the memory
+    cv::Mat background;
+    int const total = static_cast<int>(paths.size()), block = 2 * std::max(1, cv::getNumThreads());
+    for (int start = 0; start < total; start += block)
     {
-        emit sendLogMessage(QString("Start calculating Backgroundimage with Default Parameters"), INFO);
-        emit sendLogMessage(QString("FromImage = ").append(QString::number(0)).append(" Offset = ").append(QString::number(this->_stepSize)).append(" ToImage = ").append(QString::number(imagePaths.size())), DEBUG);
-        
-        for (size_t i = 0; i < imagePaths.size(); i += this->_stepSize)
+        if (progress && !progress(start, total))
         {
-            /* read the next image */
-            this->readImage(imagePaths.at(i), grayImage);
-            
-            /* if the image could be loaded */
-            if (!grayImage.empty())
+            return;
+        }
+        std::vector<cv::Mat> images(std::min(block, total - start));
+        cv::parallel_for_(cv::Range(0, static_cast<int>(images.size())), [&](cv::Range const& range) {
+            for (int i = range.start; i < range.end; ++i)
             {
-                /* update the backgroundimage */
-                this->updateBackgroundImage(grayImage);
+                images[i] = cv::imread(paths[start + i], cv::IMREAD_GRAYSCALE);
             }
-        }
-        
-        if (undist.isReady())
+        });
+        if (start == 0)
         {
-            cv::Mat dst;
-            undist.getUndistortImage(this->_backgroundImage, dst);
-            dst.copyTo(this->_backgroundImage);
-            dst.release();
+            if (images[0].empty()) return;
+            background = images[0].clone();
         }
-        
-        grayImage.release();
-        emit sendLogMessage(QString("Calculation of the Backgroundimage Done"), INFO);
+        for (cv::Mat const& image : images)
+        {
+            if (!image.empty()) cv::min(background, image, background);
+        }
     }
-}
-
-void Backgroundsubtractor::generateBackgroundImage(const std::vector<std::string>& imagePaths, unsigned int iFrom, unsigned int iOffset, unsigned int iTo, Undistorter const& undist)
-{
-    assert(iFrom < imagePaths.size());
-    assert(imagePaths.size() > 0);
-    
-    cv::Mat grayImage;
-    
-    this->readImage(imagePaths.at(0), this->_backgroundImage);
-    
-    if (!this->_backgroundImage.empty())
-    {
-        emit sendLogMessage(QString("Start calculating Backgroundimage with user Parameters"), INFO);
-        emit sendLogMessage(QString("FromImage = ").append(QString::number(iFrom)).append(" Offset = ").append(QString::number(iOffset)).append(" ToImage = ").append(QString::number(iTo)), DEBUG);
-        
-        for (size_t i = iFrom; i < iTo; i += iOffset)
-        {
-            this->readImage(imagePaths.at(i), grayImage);
-            if (!grayImage.empty())
-            {
-                this->updateBackgroundImage(grayImage);
-            }
-        }
-        
-        if (undist.isReady())
-        {
-            cv::Mat dst;
-            undist.getUndistortImage(this->_backgroundImage, dst);
-            dst.copyTo(this->_backgroundImage);
-        }
-        grayImage.release();
-        emit sendLogMessage(QString("Calculation of the Backgroundimage Done"), INFO);
-    }
+    this->_backgroundImage = background;
+    emit sendLogMessage(QString("Calculation of the Backgroundimage Done"), INFO);
 }

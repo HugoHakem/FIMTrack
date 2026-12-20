@@ -342,6 +342,33 @@
            </widget>
           </item>
           <item>
+           <widget class="QComboBox" name="comboBoxPreview">
+            <property name="font">
+             <font>
+              <family>Helvetica</family>
+             </font>
+            </property>
+            <property name="toolTip">
+             <string>What the preview shows</string>
+            </property>
+            <item>
+             <property name="text">
+              <string>Image</string>
+             </property>
+            </item>
+            <item>
+             <property name="text">
+              <string>Background</string>
+             </property>
+            </item>
+            <item>
+             <property name="text">
+              <string>After subtraction</string>
+             </property>
+            </item>
+           </widget>
+          </item>
+          <item>
            <widget class="QPushButton" name="btnTrack">
             <property name="font">
              <font>

@@ -33,6 +33,7 @@
 
 #include "MainGUI.hpp"
 #include "Control/VideoImporter.hpp"
+#include "Utility/MissingImages.hpp"
 #include "Utility/NaturalSort.hpp"
 #include "ui_MainGUI.h"
 
@@ -154,7 +155,14 @@ void MainGUI::on_btnLoad_clicked()
         this->_fileNames = fileNames;
         this->updateTreeViewer();
         this->setupBaseGUIElements(true);
-        this->showImage(this->_fileNames.first());
+        this->showImage(this->ui->treeView->topLevelItem(this->ui->treeView->topLevelItemCount() - 1)->child(0));
+        
+        QString const missing = MissingImages::warning(fileNames);
+        if (!missing.isEmpty())
+        {
+            emit logMessage(missing, WARNING);
+            QMessageBox::warning(this, tr("Missing images"), missing);
+        }
     }
 }
 
@@ -195,12 +203,25 @@ void MainGUI::loadVideo(QString const& path)
     this->_fileNames = video.images;
     this->updateTreeViewer();
     this->setupBaseGUIElements(true);
-    this->showImage(this->_fileNames.first());
+    this->showImage(this->ui->treeView->topLevelItem(this->ui->treeView->topLevelItemCount() - 1)->child(0));
 }
 
-void MainGUI::showImage(QString path)
+std::vector<std::string> MainGUI::getImagePaths(QTreeWidgetItem const* job) const
+{
+    std::vector<std::string> paths;
+    for (int i = 0; i < job->childCount(); ++i)
+    {
+        paths.push_back(QtOpencvCore::qstr2str(job->text(1) + "/" + job->child(i)->text(1)));
+    }
+    return paths;
+}
+
+void MainGUI::showImage(QTreeWidgetItem* image, bool calculate)
 {
     this->readParameters();
+    
+    // column 1 holds the directory (job) respectively the file name (image)
+    QString const path = image->parent()->text(1) + "/" + image->text(1);
     
     // get the selected image fileNames list
     cv::Mat img = cv::imread(QtOpencvCore::qstr2str(path), 0);
@@ -225,20 +246,68 @@ void MainGUI::showImage(QString path)
         }
     }
     
-    // generate a contours container
+    std::vector<std::string> const paths = this->getImagePaths(image->parent());
+    if (!calculate && !Backgroundsubtractor::isCalculated(paths))
+    {
+        // detecting larvae without the background would mark things that tracking ignores
+        this->_scene->setPixmap(QPixmap::fromImage(QtOpencvCore::img2qimg(img)));
+        this->showMessage(tr("Press \"Preview\" to see which larvae will be tracked"));
+        return;
+    }
+    
     contours_t contours;
-    
     contours_t collidedContours;
-    
-    // preprocess the image for preview
-    Preprocessor::preprocessPreview(img, 
-                                    contours, 
-                                    collidedContours, 
-                                    GeneralParameters::iGrayThreshold, 
-                                    GeneralParameters::iMinLarvaeArea, 
-                                    GeneralParameters::iMaxLarvaeArea);
-    
     cv::Mat grayImg = img.clone();
+    try
+    {
+        QProgressDialog dialog(tr("Calculating the background"), tr("Cancel"), 0, 0, this);
+        dialog.setWindowModality(Qt::WindowModal);
+        dialog.setMinimumDuration(500);
+        Backgroundsubtractor const background(paths, this->_undistorter, nullptr, [&dialog](int done, int total) {
+            dialog.setMaximum(total);
+            dialog.setValue(done);
+            return !dialog.wasCanceled();
+        });
+        dialog.reset();
+        if (background.getBackground().empty())
+        {
+            this->_scene->setPixmap(QPixmap::fromImage(QtOpencvCore::img2qimg(img)));
+            return;
+        }
+        
+        // the same steps as in the tracking
+        if (this->_scene->hasROIContainer())
+        {
+            grayImg &= ::Tracker::roiMask(*this->_scene->getROIContainer(), grayImg.size());
+        }
+        Preprocessor::preprocessTracking(grayImg,
+                                         contours,
+                                         collidedContours,
+                                         GeneralParameters::iGrayThreshold,
+                                         GeneralParameters::iMinLarvaeArea,
+                                         GeneralParameters::iMaxLarvaeArea,
+                                         background,
+                                         false);
+        
+        switch (this->ui->comboBoxPreview->currentIndex())
+        {
+            case 1: // the background, without the larvae
+                img = background.getBackground().clone();
+                contours.clear();
+                collidedContours.clear();
+                break;
+            case 2: // what is left for detecting larvae
+                background.subtractViaThresh(grayImg, GeneralParameters::iGrayThreshold, img);
+                cv::threshold(img, img, GeneralParameters::iGrayThreshold, 0, cv::THRESH_TOZERO);
+                break;
+        }
+    }
+    catch (cv::Exception const& e) // such as images of different sizes
+    {
+        emit logMessage(QString("cv::Exception caught: ").append(e.what()), WARNING);
+        QMessageBox::warning(this, tr("Preview"), tr("The background can't be calculated. Do all images of the job have the same size?"));
+        return;
+    }
     
     // set the color to BGR to draw contours and contour sizes into the image
     cv::cvtColor(img, img, cv::COLOR_GRAY2BGR);
@@ -378,6 +447,7 @@ void MainGUI::on_btnTrack_clicked()
         
         this->ui->btnTrack->setText(QString("Stop"));
         this->ui->btnPreview->setEnabled(false);
+        this->ui->comboBoxPreview->setEnabled(false);
         this->ui->btnReset->setEnabled(false);
         this->ui->btnDelete->setEnabled(false);
         this->ui->btnLoad->setEnabled(false);
@@ -388,18 +458,9 @@ void MainGUI::on_btnTrack_clicked()
         this->ui->treeView->setEnabled(false);
         
         std::vector<std::vector<std::string> > multiImgPaths;
-        std::vector<std::string> strList;
         for(int i = 0; i < this->ui->treeView->topLevelItemCount(); i++)
         {
-            for(int j = 0; j < this->ui->treeView->topLevelItem(i)->childCount(); j++)
-            {
-                QString path = this->ui->treeView->topLevelItem(i)->text(1);
-                path.append("/");
-                path.append(this->ui->treeView->topLevelItem(i)->child(j)->text(1));
-                strList.push_back(QtOpencvCore::qstr2str(path));
-            }
-            multiImgPaths.push_back(strList);
-            strList.clear();
+            multiImgPaths.push_back(this->getImagePaths(this->ui->treeView->topLevelItem(i)));
         }
         emit startTrackingSignal(multiImgPaths, this->ui->checkBoxShowTrackingProgress->isChecked(), this->_undistorter, this->_scene->getROIContainer());
     }
@@ -424,6 +485,7 @@ void MainGUI::setupBaseGUIElements(bool enable)
 {
     this->ui->btnDelete->setEnabled(enable);
     this->ui->btnPreview->setEnabled(enable);
+    this->ui->comboBoxPreview->setEnabled(enable);
     this->ui->btnReset->setEnabled(enable);
     this->ui->btnTrack->setEnabled(enable);
     
@@ -463,8 +525,15 @@ void MainGUI::on_btnPreview_clicked()
         return;
     }
     
-    // column 1 holds the directory (job) respectively the file name (image)
-    this->showImage(item->parent()->text(1) + "/" + item->text(1));
+    this->showImage(item, true);
+}
+
+void MainGUI::on_comboBoxPreview_currentIndexChanged(int)
+{
+    if(this->ui->btnPreview->isEnabled())
+    {
+        this->on_btnPreview_clicked();
+    }
 }
 
 void MainGUI::previewTrackingImageSlot(cv::Mat img)
@@ -492,6 +561,7 @@ void MainGUI::trackingDoneSlot()
         this->ui->btnTrack->setText(QString("Track"));
         this->ui->btnTrack->setEnabled(true);
         this->ui->btnPreview->setEnabled(true);
+        this->ui->comboBoxPreview->setEnabled(true);
         this->ui->btnReset->setEnabled(true);
         this->ui->btnDelete->setEnabled(true);
         this->ui->btnLoad->setEnabled(true);
@@ -724,10 +794,7 @@ void MainGUI::on_treeView_itemSelectionChanged()
         QTreeWidgetItem *item = items.at(0);
         if(item->parent())
         {
-            QString path = item->parent()->text(1);
-            path.append("/");
-            path.append(item->text(1));
-            this->showImage(path);
+            this->showImage(item);
         }
     }
 }

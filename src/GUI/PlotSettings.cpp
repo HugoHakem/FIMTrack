@@ -254,6 +254,11 @@ void PlotSettings::updatePlotWindow()
         case 16:
             w->plotDataAsLine(this->mLarvaContainer->getAllTimestepsForPlotting(this->mLarvaID), this->mLarvaContainer->getAllBearingAnglesToLandmark(this->mLarvaID, this->ui->cbLandmarkName->currentText()));
             break;
+            
+            // Brightness
+        case 17:
+            w->plotDataAsLine(this->mLarvaContainer->getAllTimestepsForPlotting(this->mLarvaID), this->mLarvaContainer->getAllBrightness(this->mLarvaID));
+            break;
         }
     }
     this->setCurrentTimeStep(this->mCurrentTimeStep);

@@ -35,6 +35,7 @@
 #define BACKGROUNDSUBTRACTOR_HPP
 
 #include <math.h>
+#include <functional>
 #include "Configuration/FIMTrack.hpp"
 #include "Configuration/TrackerConfig.hpp"
 #include "Logger.hpp"
@@ -48,21 +49,28 @@ class Backgroundsubtractor : public QObject
 signals:
     void sendLogMessage(QString msg, LOGLEVEL);
 
+public:
+    /** called with the number of images read so far and in total; returns false to cancel */
+    typedef std::function<bool(int, int)> Progress;
+
 private:
 
     cv::Mat _backgroundImage;
-    int     _stepSize;
 
-    void readImage(std::string const& path, cv::Mat& dst);
-
-    void updateBackgroundImage(cv::Mat const& grayImage);
-
-    void generateBackgroundImage(std::vector<std::string> const& imagePaths, Undistorter const& undist);
-
-    void generateBackgroundImage(std::vector<std::string> const& imagePaths, unsigned int iFrom, unsigned int iOffset, unsigned int iTo, Undistorter const& undist);
+    void generateBackgroundImage(std::vector<std::string> const& paths, Progress const& progress);
 
 public:
-    Backgroundsubtractor(std::vector<std::string> const& imagePaths, Undistorter const& undist, QObject* parent = 0);
+
+    /**
+     * Calculates the background, or takes it over if it was already calculated for the same images.
+     */
+    Backgroundsubtractor(std::vector<std::string> const& imagePaths, Undistorter const& undist, QObject* parent = 0, Progress const& progress = Progress());
+
+    /** true if the background of these images is available without calculating it */
+    static bool isCalculated(std::vector<std::string> const& imagePaths);
+
+    /** empty if the calculation was cancelled or the images can't be read */
+    cv::Mat const& getBackground() const { return _backgroundImage; }
 
     void substract(cv::Mat const& src, cv::Mat& dst) const;
 

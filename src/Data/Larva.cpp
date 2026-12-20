@@ -344,6 +344,17 @@ bool Larva::getPerimeterAt(const unsigned int timePoint, double &retPerimeter) c
     return exists;
 }
 
+bool Larva::getBrightnessAt(const unsigned int timePoint, double &retBrightness) const
+{
+    map<unsigned int, ValuesType>::const_iterator cIt = parameters.find(timePoint);
+    if(cIt == parameters.end())
+    {
+        return false;
+    }
+    retBrightness = cIt->second.brightness;
+    return true;
+}
+
 bool Larva::getMomentumDistAt(const unsigned int timePoint, double &retMomentumDist) const
 {
     map<unsigned int, ValuesType>::const_iterator cIt;
@@ -651,6 +662,16 @@ string Larva::getStrPerimeter(const unsigned int timePoint) const
         ss << perimeter;
     }
     return ss.str();
+}
+
+string Larva::getStrBrightness(const unsigned int timePoint) const
+{
+    double brightness;
+    if(!getBrightnessAt(timePoint, brightness) || std::isnan(brightness))
+    {
+        return "";
+    }
+    return std::to_string(std::llround(brightness)); // a whole number, without rounding to 6 digits
 }
 
 string Larva::getStrMomentumDist(const unsigned int timePoint) const

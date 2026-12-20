@@ -32,6 +32,7 @@
  *****************************************************************************/
 
 #include "Tracker.hpp"
+#include "Utility/MissingImages.hpp"
 
 #include <ctime>
 
@@ -92,6 +93,17 @@ void Tracker::startTrackingSlot(const std::vector<std::vector<std::string>>& mul
 
         _curRawLarvae.clear();
         _larvaeContainer.removeAllLarvae();
+
+        QStringList files;
+        for (std::string const& path : imgPaths)
+        {
+            files << QtOpencvCore::str2qstr(path);
+        }
+        QString const missing = MissingImages::warning(files);
+        if (!missing.isEmpty())
+        {
+            emit logMessageSignal(missing, WARNING);
+        }
 
         Backgroundsubtractor bs(imgPaths, undist);
 
@@ -157,6 +169,27 @@ void Tracker::stopTrackingSlot()
 }
 
 
+cv::Mat Tracker::roiMask(RegionOfInterestContainer const& ROIContainer, cv::Size const& size)
+{
+    cv::Mat mask = cv::Mat::zeros(size, CV_8UC1);
+    for (int i = 0; i < ROIContainer.getRegionOfInterests().size(); ++i)
+    {
+        QRectF const box = ROIContainer.getRegionOfInterests().at(i).getBoundingBox();
+        switch (ROIContainer.getRegionOfInterests().at(i).getType())
+        {
+            case RegionOfInterest::RECTANGLE:
+                mask(QtOpencvCore::qRect2Rect(box)) = 255;
+                break;
+            case RegionOfInterest::ELLIPSE:
+                cv::Mat ellipseMask = cv::Mat::zeros(mask.size(), mask.type());
+                cv::ellipse(ellipseMask, QtOpencvCore::qRect2RotatedRect(box), cv::Scalar(255, 255, 255), cv::FILLED);
+                mask |= ellipseMask;
+                break;
+        }
+    }
+    return mask;
+}
+
 uint Tracker::track(const std::vector<std::string>& imgPaths,
                     const Backgroundsubtractor& bs,
                     const Undistorter& undist,
@@ -168,23 +201,7 @@ uint Tracker::track(const std::vector<std::string>& imgPaths,
     cv::Mat mask;
     if (ROIContainer != nullptr && imgPaths.size() > 0)
     {
-        cv::Mat firstImg = imread(imgPaths.at(0), cv::IMREAD_GRAYSCALE);
-        mask = cv::Mat::zeros(firstImg.size(), firstImg.type());
-
-        for (int i = 0; i < ROIContainer->getRegionOfInterests().size(); ++i)
-        {
-            switch (ROIContainer->getRegionOfInterests().at(i).getType())
-            {
-                case RegionOfInterest::RECTANGLE:
-                    mask(QtOpencvCore::qRect2Rect(ROIContainer->getRegionOfInterests().at(i).getBoundingBox())) = 255;
-                    break;
-                case RegionOfInterest::ELLIPSE:
-                    cv::Mat ellipseMask = cv::Mat::zeros(mask.size(), mask.type());
-                    cv::ellipse(ellipseMask, QtOpencvCore::qRect2RotatedRect(ROIContainer->getRegionOfInterests().at(i).getBoundingBox()), cv::Scalar(255, 255, 255), cv::FILLED);
-                    mask |= ellipseMask;
-                    break;
-            }
-        }
+        mask = roiMask(*ROIContainer, imread(imgPaths.at(0), cv::IMREAD_GRAYSCALE).size());
     }
 
     /******* iterate over all images and track larvae ********/

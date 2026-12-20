@@ -325,6 +325,8 @@ bool LarvaeContainer::copyModel2PrevTimeStep(const uint larvaID, const uint curr
     if(this->getIndexOfLarva(larvaID, larvaIndex))
     {
         this->mLarvae[larvaIndex].parameters[currentTime - 1] = this->mLarvae[larvaIndex].parameters[currentTime];
+        // the brightness in that frame is not known until the larva is edited there
+        this->mLarvae[larvaIndex].parameters[currentTime - 1].brightness = std::numeric_limits<double>::quiet_NaN();
         
         std::vector<uint> timeSteps = this->mLarvae.at(larvaIndex).getAllTimeSteps();
         for(size_t i = 0; i < timeSteps.size(); ++i)
@@ -352,6 +354,8 @@ bool LarvaeContainer::copyModel2NextTimeStep(const uint larvaID, const uint curr
     if(this->getIndexOfLarva(larvaID, larvaIndex))
     {
         this->mLarvae[larvaIndex].parameters[currentTime + 1] = this->mLarvae[larvaIndex].parameters[currentTime];
+        // the brightness in that frame is not known until the larva is edited there
+        this->mLarvae[larvaIndex].parameters[currentTime + 1].brightness = std::numeric_limits<double>::quiet_NaN();
         this->updateGoPhaseIndicator(larvaIndex, currentTime + 1);
         this->updateMovementDirection(larvaIndex, currentTime + 1);
         this->recalculateLarvaDistanceParameter(larvaID);
@@ -1065,6 +1069,23 @@ QVector<double> LarvaeContainer::getAllIsWellOriented(const uint larvaID)
     return res;
 }
 
+QVector<double> LarvaeContainer::getAllBrightness(const uint larvaID)
+{
+    QVector<double> res;
+    size_t i;
+    if(this->getIndexOfLarva(larvaID, i))
+    {
+        for(int t = 0; t < this->mMaximumNumberOfTimePoints; ++t)
+        {
+            double val = 0.0;
+            this->mLarvae.at(i).getBrightnessAt(t, val);
+            res << val;
+        }
+    }
+    
+    return res;
+}
+
 QVector<double> LarvaeContainer::getAllPerimeter(const uint larvaID)
 {
     QVector<double> res;
@@ -1352,6 +1373,7 @@ void LarvaeContainer::updateLarvaValues(TrackerSceneLarva const* tLarva)
         this->updateLarvaMomentum(              larvaIndex,         time,   tLarva->getPoligon());
         this->updateLarvaArea(                  larvaIndex,         time,   tLarva->getPoligon());
         this->updateLarvaPerimeter(             larvaIndex,         time,   tLarva->getPoligon());
+        this->updateLarvaBrightness(            larvaIndex,         time,   tLarva->getPoligon());
         
         this->updateIsCoiledIndicator(          larvaIndex,         time);
         this->updateGoPhaseIndicator(           larvaIndex,         time);
@@ -1434,6 +1456,18 @@ void LarvaeContainer::updateLarvaPerimeter(const int index,
 {
     double perimeter                                        = Calc::calcPerimeter(paintPolygon);
     this->mLarvae[index].parameters[time].perimeter   = perimeter;
+}
+
+void LarvaeContainer::updateLarvaBrightness(const int index, 
+                                            const uint time, 
+                                            QPolygonF const& paintPolygon)
+{
+    std::vector<cv::Point> contour;
+    for(QPointF const& p : paintPolygon)
+    {
+        contour.push_back(cv::Point(p.x(), p.y()));
+    }
+    this->mLarvae[index].parameters[time].brightness = Calc::calcBrightness(contour, this->mCurrentImage);
 }
 
 void LarvaeContainer::updateLarvaDistance2Origin(const int index)
@@ -1655,6 +1689,7 @@ void LarvaeContainer::insertRawLarva(const uint larvaID,
         this->mLarvae[larvaIndex].values.spineLength    = rawLarva.getSpineLength();
         this->mMaxSpineLength                           = std::max(this->mLarvae[larvaIndex].values.spineLength, this->mMaxSpineLength);
         this->mLarvae[larvaIndex].values.perimeter      = rawLarva.getContourPerimeter();
+        this->mLarvae[larvaIndex].values.brightness     = rawLarva.getBrightness();
         
         this->mLarvae[larvaIndex].values.isCoiled       = rawLarva.getIsCoiledIndicator();
         

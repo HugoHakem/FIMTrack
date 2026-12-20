@@ -109,6 +109,10 @@ void operator>>(cv::FileNode const & n, Larva & larva)
         (*vIt)["mainBodyBendingAngle"] >> values.mainBodyBendingAngle;
         (*vIt)["spineLength"] >> values.spineLength;
         (*vIt)["perimeter"] >> values.perimeter;
+        if(!(*vIt)["brightness"].empty()) // missing in results of older versions
+        {
+            (*vIt)["brightness"] >> values.brightness;
+        }
         (*vIt)["isCoiled"] >> values.isCoiled;
         (*vIt)["isWellOriented"] >> values.isWellOriented;
         (*vIt)["distToOrigin"] >> values.distToOrigin;
@@ -192,6 +196,10 @@ cv::FileStorage& operator<<(cv::FileStorage& fs, Larva const& larva)
         fs << "movementDirection" << values.movementDirection;
         fs << "velocity" << values.velosity;
         fs << "acceleration" << values.acceleration;
+        if(!std::isnan(values.brightness))
+        {
+            fs << "brightness" << values.brightness;
+        }
         if(!values.distanceToLandmark.empty())
             fs << "distanceToLandmark" << values.distanceToLandmark;
         if(!values.isInLandmark.empty())

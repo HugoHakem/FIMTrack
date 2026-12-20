@@ -55,6 +55,7 @@ private:
     std::vector < Larva >                       mLarvae;
     double                                      mMaxSpineLength;
     int                                         mMaximumNumberOfTimePoints;
+    cv::Mat                                     mCurrentImage;
     
     uint getLastValidLavaID() const;
     
@@ -97,6 +98,7 @@ private:
     void updateLarvaMomentum(const int index, const uint time, QPolygonF const& paintPolygon);
     void updateLarvaArea(const int index, const uint time, QPolygonF const& paintPolygon);
     void updateLarvaPerimeter(const int index, const uint time, QPolygonF const& paintPolygon);
+    void updateLarvaBrightness(const int index, const uint time, QPolygonF const& paintPolygon);
     void updateLarvaDistance2Origin(const int index);
     void updateLarvaAccumulatedDistance(const int index);
     void updateIsCoiledIndicator(const int index, const uint time);
@@ -251,6 +253,10 @@ public:
     QVector<double>             getAllCoiledIndicator(const uint larvaID);
     QVector<double>             getAllIsWellOriented(const uint larvaID);
     QVector<double>             getAllPerimeter(const uint larvaID);
+    QVector<double>             getAllBrightness(const uint larvaID);
+    
+    /** the gray image of the shown time step, to measure the brightness of edited larvae */
+    void setCurrentImage(cv::Mat const& img) { mCurrentImage = img; }
     QVector<double>             getAllDistanceToOrigin(const uint larvaID);
     QVector<double>             getAllMomentumDistance(const uint larvaID);
     QVector<double>             getAllAccumulatedDistance(const uint larvaID);

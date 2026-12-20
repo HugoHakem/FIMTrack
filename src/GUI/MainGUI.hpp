@@ -85,6 +85,7 @@ private slots:
     void on_btnReset_clicked();
     void on_btnTrack_clicked();
     void on_btnPreview_clicked();
+    void on_comboBoxPreview_currentIndexChanged(int index);
     void on_actionPreferences_triggered();
     void on_actionOpen_LOG_Window_triggered();
     void on_progressBar_valueChanged(int value);
@@ -123,7 +124,12 @@ private:
     
     QString                     _configurationFile;
     
-    void showImage(QString path);
+    /**
+     * Shows an image of a job, with the larvae as tracking detects them.
+     * Without the background nothing is marked; calculate = true calculates it first if necessary.
+     */
+    void showImage(QTreeWidgetItem* image, bool calculate = false);
+    std::vector<std::string> getImagePaths(QTreeWidgetItem const* job) const;
 
     /// saves the frames of a video as images and adds them as a job
     void loadVideo(QString const& path);

@@ -111,6 +111,11 @@ public slots:
      */
     void stopTrackingSlot();
 
+public:
+    /**
+     * @brief roiMask is white inside the regions of interest; images are tracked only there
+     */
+    static cv::Mat roiMask(RegionOfInterestContainer const& ROIContainer, cv::Size const& size);
 
 private:
     // MEMBER VARIABLES:  

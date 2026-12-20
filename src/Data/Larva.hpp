@@ -118,6 +118,10 @@ public:
          */
         double perimeter;
         /**
+         * @brief brightness sum of the gray values inside the larval contour (NaN if unknown, e.g. in results of older versions)
+         */
+        double brightness = std::numeric_limits<double>::quiet_NaN();
+        /**
          * @brief isCoiled if the larva is in a coiled structure (i.e. if the larval contour is approximatly a circle) this value is set to 1 (0 otherwise)
          */
         bool isCoiled;
@@ -286,6 +290,7 @@ public:
     bool getIsWellOrientedAt(unsigned int const timePoint, bool & retIsWellOriented) const;
     bool getSpineLengthAt(unsigned int const timePoint, double & retSpineLength) const;
     bool getPerimeterAt(unsigned int const timePoint, double & retPerimeter) const;
+    bool getBrightnessAt(unsigned int const timePoint, double & retBrightness) const;
     bool getDistToOriginAt(unsigned int const timePoint, double & retDistToOrigin) const;
     bool getMomentumDistAt(unsigned int const timePoint, double & retMomentumDist) const;
     bool getAccDistAt(unsigned int const timePoint, double & retAccDist) const;
@@ -310,6 +315,7 @@ public:
     std::string getStrIsWellOriented(unsigned int const timePoint) const;
     std::string getStrSpineLength(unsigned int const timePoint) const;
     std::string getStrPerimeter(unsigned int const timePoint) const;
+    std::string getStrBrightness(unsigned int const timePoint) const;
     std::string getStrDistToOrigin(unsigned int const timePoint) const;
     std::string getStrMomentumDist(unsigned int const timePoint) const;
     std::string getStrAccDist(unsigned int const timePoint) const;

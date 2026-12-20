@@ -97,7 +97,7 @@ namespace TrackingParameters
     const QStringList parameterForPlotting                          = QStringList() << "Area" << momentumID << "Main Bodybending-Angle" << "Coiled-Indicator" << "Well-Oriented"
                                                                                     << "Perimeter" << "Distance To Origin" << "Momentum Distance" << "Accumulated Distance"
                                                                                     << "Go-Phase Indicator" << "Left-Bending Indicator" << "Right-Bending Indicator"
-                                                                                    << "Movement Direction" << landmarkID << "Velocity" << "Acceleration" << bearinAngleID;
+                                                                                    << "Movement Direction" << landmarkID << "Velocity" << "Acceleration" << bearinAngleID << "Brightness";
 }
 
 namespace LarvaeExtractionParameters

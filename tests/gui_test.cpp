@@ -9,6 +9,7 @@
 #include "GUI/MainGUI.hpp"
 #include "GUI/ResultsViewer.hpp"
 #include "GUI/TrackerScene.hpp"
+#include "Utility/MissingImages.hpp"
 #include "Utility/NaturalSort.hpp"
 
 #include <opencv2/videoio.hpp>
@@ -250,6 +251,134 @@ private slots:
         QCOMPARE(files, QStringList({"a", "a-00002", "a-00010", "B9", "b010", "b10"}));
     }
     
+    void missingImages()
+    {
+        auto names = [](std::initializer_list<int> numbers, QString const& pattern) {
+            QStringList files;
+            for (int n : numbers) files << pattern.arg(n, 4, 10, QChar('0'));
+            return files;
+        };
+        QCOMPARE(MissingImages::warning(names({1, 2, 3, 4}, "/a/plate 2_%1.png")), QString());
+        QCOMPARE(MissingImages::warning(names({10, 20, 30, 40}, "%1.png")), QString());      // every tenth image
+        QCOMPARE(MissingImages::warning(names({7}, "%1.png")), QString());
+        QCOMPARE(MissingImages::warning({"b.png", "c.png", "d.png", "x.png"}), QString());
+        QCOMPARE(MissingImages::warning({"2025-01-02_10.png", "2025-01-03_50.png", "2025-01-04_80.png"}), QString());
+        QString const gap = MissingImages::warning(names({1, 2, 3, 7, 8, 9}, "img%1.png"));
+        QVERIFY2(gap.contains("About 3 ") && gap.contains("img0003.png and img0007.png"), qPrintable(gap));
+        for (double fps : {30., 25., 7.}) // times rounded to two decimals
+        {
+            QStringList files;
+            for (int i = 0; i < 1800; ++i) files << QString::number(i / fps, 'f', 2) + " s.tif";
+            QCOMPARE(MissingImages::warning(files), QString());
+            files.removeAt(1000);
+            files.removeAt(1000);
+            QVERIFY(MissingImages::warning(files).contains("About 2 "));
+        }
+        
+        MainGUI w;
+        _files = {_images.mid(0, 10) + _images.mid(12, 10)};
+        click(&w, "btnLoad");
+        QTRY_VERIFY(_messages.join(' ').contains("About 2 images"));
+    }
+    
+    void preview() // marks what tracking detects: moving larvae, but not the bright edge of the plate
+    {
+        QTemporaryDir dir;
+        QStringList files;
+        std::vector<std::string> paths;
+        for (int t = 0; t < 12; ++t)
+        {
+            cv::Mat img(200, 300, CV_8UC1, cv::Scalar(10));
+            cv::rectangle(img, cv::Rect(200, 100, 40, 20), cv::Scalar(150), cv::FILLED);
+            cv::ellipse(img, cv::Point(60 + 10 * t, 50), cv::Size(20, 6), 0, 0, 360, cv::Scalar(200), cv::FILLED);
+            files << dir.filePath(QString("%1.png").arg(t));
+            paths.push_back(files.last().toStdString());
+            QVERIFY(cv::imwrite(paths.back(), img));
+        }
+        MainGUI w;
+        auto* scene = find<QGraphicsView>(&w, "graphicsView")->scene();
+        auto shown = [&] {
+            for (auto* item : scene->items())
+                if (auto* p = qgraphicsitem_cast<QGraphicsPixmapItem*>(item)) return p->pixmap().toImage().convertToFormat(QImage::Format_RGB32);
+            return QImage();
+        };
+        auto colored = [](QImage const& image, QRect const& area) {
+            int n = 0;
+            for (int y = area.top(); y <= area.bottom(); ++y)
+                for (int x = area.left(); x <= area.right(); ++x)
+                {
+                    QRgb const p = image.pixel(x, y);
+                    n += qRed(p) != qGreen(p) || qGreen(p) != qBlue(p);
+                }
+            return n;
+        };
+        QRect const larva(30, 35, 60, 30), edge(190, 110, 60, 40);
+        _files = {files};
+        click(&w, "btnLoad");
+        QVERIFY(!Backgroundsubtractor::isCalculated(paths));
+        QCOMPARE(colored(shown(), shown().rect()), 0);          // nothing marked before the background is known
+        click(&w, "btnPreview");
+        QVERIFY(Backgroundsubtractor::isCalculated(paths));
+        QVERIFY(colored(shown(), larva) > 50);
+        QCOMPARE(colored(shown(), edge), 0);
+        QCOMPARE(qRed(shown().pixel(220, 115)), 150);
+        
+        auto* view = find<QComboBox>(&w, "comboBoxPreview");
+        view->setCurrentIndex(1);
+        QCOMPARE(colored(shown(), shown().rect()), 0);
+        QCOMPARE(qRed(shown().pixel(60, 50)), 10);
+        QCOMPARE(qRed(shown().pixel(220, 115)), 150);
+        view->setCurrentIndex(2);
+        QVERIFY(colored(shown(), larva) > 50);
+        QCOMPARE(qRed(shown().pixel(220, 115)), 0);
+        QVERIFY2(_messages.isEmpty(), qPrintable(_messages.join('\n')));
+        
+        // a changed image needs a new background
+        cv::Mat img = cv::imread(paths[5], cv::IMREAD_GRAYSCALE);
+        img(cv::Rect(200, 100, 40, 20)) = 20;
+        QVERIFY(cv::imwrite(paths[5], img));
+        QVERIFY(!Backgroundsubtractor::isCalculated(paths));
+        QCOMPARE(int(Backgroundsubtractor(paths, Undistorter()).getBackground().at<uchar>(110, 220)), 20);
+        QVERIFY(Backgroundsubtractor(paths, Undistorter()).getBackground().at<uchar>(50, 60) == 10);
+        
+        // cancelled: nothing is kept
+        QVERIFY(cv::imwrite(paths[5], cv::Mat(img * 0.5)));
+        QVERIFY(Backgroundsubtractor(paths, Undistorter(), nullptr, [](int, int) { return false; }).getBackground().empty());
+        QVERIFY(!Backgroundsubtractor::isCalculated(paths));
+    }
+    
+    void brightness()
+    {
+        ResultsViewer v;
+        load(v);
+        goTo(v, 20);
+        Table const t = save(v);
+        // larva 2 has no neighbour nearby: all pixels of 200 in its row
+        cv::Mat const img = cv::imread(_images[20].toStdString(), cv::IMREAD_GRAYSCALE);
+        cv::Mat const row = img.rowRange(120, 180);
+        QCOMPARE(t[2]["brightness"][20], 200.0 * cv::countNonZero(row == 200));
+        auto* model = find<QTableView>(&v, "tableView")->model();
+        QCOMPARE(model->headerData(17, Qt::Vertical).toString(), QString("brightness:"));
+        QCOMPARE(model->index(17, 2).data().toDouble(), t[2]["brightness"][20]);
+        
+        // results of older versions have no brightness
+        QFile in(_yml), old(_dir.filePath("old.yml"));
+        QVERIFY(in.open(QIODevice::ReadOnly) && old.open(QIODevice::WriteOnly));
+        while (!in.atEnd())
+        {
+            QByteArray const line = in.readLine();
+            if (!line.contains("brightness")) old.write(line);
+        }
+        old.close();
+        ResultsViewer w;
+        _files = {_images, {old.fileName()}};
+        click(&w, "pushButton_loadAllResults");
+        Table const before = save(w);
+        QCOMPARE(before.keys(), t.keys());
+        QCOMPARE(before[2]["area"][20], t[2]["area"][20]);
+        QVERIFY(std::isnan(before[2]["brightness"][20]));
+    }
+    
     void video()
     {
         QTemporaryDir dir;
@@ -467,6 +596,7 @@ private slots:
         Table const after = save(v);
         QCOMPARE(after[1]["mom_x"][25], before[1]["mom_x"][24]);
         QCOMPARE(after[4]["mom_x"][34], before[4]["mom_x"][35]);
+        QVERIFY(std::isnan(after[4]["brightness"][34]));        // not measured in that image
         QVERIFY(std::isnan(after[3]["mom_x"][10]));
         QCOMPARE(after[3]["mom_x"][11], before[3]["mom_x"][11]);
         // copying is only allowed into empty frames

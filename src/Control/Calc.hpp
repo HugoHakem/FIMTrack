@@ -165,6 +165,14 @@ namespace Calc
     double calcPerimeter(QPolygonF const& polygon);
 
     /**
+     * @brief calcBrightness
+     * @param contour
+     * @param img gray image
+     * @return the sum of the gray values inside the contour (including the contour itself); NaN without an image
+     */
+    double calcBrightness(std::vector<cv::Point> const& contour, cv::Mat const& img);
+
+    /**
      * @brief calcDotProduct
      * @param p1
      * @param p2

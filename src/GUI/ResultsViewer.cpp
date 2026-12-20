@@ -101,6 +101,7 @@ void ResultsViewer::showImage(int const index)
             mUndistorer.getUndistortImage(img,tmpImg);
             tmpImg.copyTo(img);
         }
+        mLarvaeContainer.setCurrentImage(img);
         
         cv::Mat cImg = cv::Mat::zeros(img.size(), CV_8UC3);
         cv::cvtColor(img,cImg,cv::COLOR_GRAY2BGR);
@@ -130,7 +131,7 @@ void ResultsViewer::showTable(const int index)
                 nLandmarks = landmarkNames.size();
             }
             
-            unsigned int nParameters = 16 +2*nLandmarks;
+            unsigned int nParameters = 18 +2*nLandmarks;
             
             
             QStandardItemModel *tableModel = new QStandardItemModel(nParameters,nLarvae,this);
@@ -162,9 +163,10 @@ void ResultsViewer::showTable(const int index)
             tableModel->setVerticalHeaderItem(14, new QStandardItem(QString("distToOrigin:")));
             tableModel->setVerticalHeaderItem(15, new QStandardItem(QString("velocity:")));
             tableModel->setVerticalHeaderItem(16, new QStandardItem(QString("acceleration:")));
+            tableModel->setVerticalHeaderItem(17, new QStandardItem(QString("brightness:")));
 
             int landmarkIndex = 0;
-            for (uint i=17; i<nParameters; i+=2)
+            for (uint i=18; i<nParameters; i+=2)
             {
                 QString curLandmarkName = landmarkNames[landmarkIndex];
                 tableModel->setVerticalHeaderItem(i, new QStandardItem(curLandmarkName+QString(" dist")));
@@ -258,9 +260,10 @@ void ResultsViewer::showTable(const int index)
                         tableModel->setItem(14,cols, new QStandardItem(QString::number(distToOrigin)));
                         tableModel->setItem(15, cols, new QStandardItem(QString::number(velocity)));
                         tableModel->setItem(16, cols, new QStandardItem(QString::number(acceleration)));
+                        tableModel->setItem(17, cols, new QStandardItem(QString::fromStdString(l.getStrBrightness(index))));
 
                         int landmarkIndex = 0;
-                        for (unsigned int i=17; i<nParameters; i+=2)
+                        for (unsigned int i=18; i<nParameters; i+=2)
                         {
                             QString curLandmarkName = landmarkNames[landmarkIndex];
                             if(l.getDistanceToLandmark(index, curLandmarkName.toStdString(), distToLandmark))

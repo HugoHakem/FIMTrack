@@ -77,6 +77,7 @@ public:
     double getArea(void) const {return area;}
     std::vector<double> getLarvalRadii(void) const {return larvalRadii;}
     double getSpineLength(void) const {return spineLength;}
+    double getBrightness(void) const {return brightness;}
     double getContourPerimeter(void) const {return arcLength(contour,true);}
     bool getIsBezierSpine(void) const{return bezierSpine;}
     bool getIsCoiledIndicator(void) const {return isCoiled;}
@@ -110,6 +111,10 @@ private:
      * @brief area is the area of the contour
      */
     double area;
+    /**
+     * @brief brightness sum of the gray values inside the contour
+     */
+    double brightness;
     /**
      * @brief spineLength arclength of the spine
      */

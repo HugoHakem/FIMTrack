@@ -86,14 +86,12 @@ open an issue if you would use it.
   use DeepLabCut tracks to set its thresholds and larva numbers.
 
 ## Possible additions
-None of these is planned. They were left out to keep FIMTrack simple, and could be added if people need
+Except for conda-forge, none of these is planned. They were left out to keep FIMTrack simple, and could be added if people need
 them: please open an issue if you do, or if you would like to contribute one.
 
 - **Connection to another tracker**, see above.
 - **Automatic thresholds and larva numbers from DeepLabCut tracks**, as in the
   [LUMAIS version](https://github.com/LUMAIS/FIMTrack). Needs a trained DeepLabCut model.
-- **Total brightness of each larva** as an additional measure, also from the LUMAIS version.
-- **Warning about missing images** in an image sequence. Videos are already checked.
-- **Installation from conda-forge**, without downloading the source code.
+- **Installation from conda-forge**, without downloading the source code. Planned after the next release.
 
 Changes and known limitations are listed in [CHANGELOG.md](CHANGELOG.md).

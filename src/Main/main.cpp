@@ -36,6 +36,8 @@
 #include "Control/Undistorter.hpp"
 #include "Configuration/TrackerConfig.hpp"
 #include "Control/VideoImporter.hpp"
+#include "Utility/MissingImages.hpp"
+#include <opencv2/core/utils/logger.hpp>
 #include "Utility/NaturalSort.hpp"
 
 #include <QApplication>
@@ -81,6 +83,8 @@ int track(QCommandLineParser const& args)
     
     // natural ordering, as in the GUI ("2.00 s.tif" before "10.00 s.tif")
     NaturalSort::sort(files);
+    QString const missing = MissingImages::warning(files);
+    if (!missing.isEmpty()) std::cerr << "WARNING: " << missing.toStdString() << std::endl;
     
     std::vector<std::string> paths;
     for (QString const& file : files)
@@ -141,6 +145,7 @@ int main(int argc, char *argv[])
             {"no-background", "Skip background subtraction, for images that are already corrected."}
         });
         args.process(a);
+        cv::utils::logging::setLogLevel(cv::utils::logging::LOG_LEVEL_ERROR); // TIFF files of ImageJ cause a warning per image
         return track(args);
     }
     

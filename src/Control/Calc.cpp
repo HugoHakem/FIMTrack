@@ -288,6 +288,25 @@ namespace Calc
         return cv::arcLength(spine, false);
     }
 
+    double calcBrightness(std::vector<cv::Point> const& contour, cv::Mat const& img)
+    {
+        if (img.empty() || contour.empty())
+        {
+            return std::numeric_limits<double>::quiet_NaN();
+        }
+        // contours edited in the Results Viewer may reach over the border of the image
+        cv::Rect const box = cv::boundingRect(contour) & cv::Rect(0, 0, img.cols, img.rows);
+        if (box.empty())
+        {
+            return 0;
+        }
+        cv::Mat mask = cv::Mat::zeros(box.size(), CV_8UC1);
+        cv::drawContours(mask, std::vector<std::vector<cv::Point> >{contour}, 0, cv::Scalar(255), cv::FILLED, cv::LINE_8, cv::noArray(), INT_MAX, -box.tl());
+        cv::Mat inside = cv::Mat::zeros(box.size(), img.type());
+        img(box).copyTo(inside, mask);
+        return cv::sum(inside)[0];
+    }
+
     double calcPerimeter(QPolygonF const& polygon)
     {
         std::vector<Point> stdPolygon;
