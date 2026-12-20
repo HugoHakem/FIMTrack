@@ -58,7 +58,16 @@ be installed.
 - **Windows** (`.zip`): extract it and start `FIMTrack.exe`. Windows may warn
   that the publisher is unknown: click *More info > Run anyway*.
 
-### With pixi
+### With pixi or conda
+
+FIMTrack is a conda package in the channel [hugohakem](https://prefix.dev/channels/@hugohakem/hugohakem) on prefix.dev,
+for the same systems. With [pixi](https://pixi.sh), this installs the `FIMTrack` command for your user:
+
+        pixi global install -c https://prefix.dev/hugohakem/hugohakem -c conda-forge fimtrack
+
+Its dependencies, such as Qt and OpenCV, come from conda-forge. With conda, use the same two channels.
+
+### From the source code
 
 Install [pixi](https://pixi.sh), then:
 
