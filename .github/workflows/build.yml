@@ -32,6 +32,8 @@ jobs:
         run: pixi run -e test test
       - name: Make the app
         run: pixi run -e bundle bundle
+      - name: Start the app without pixi and track images
+        run: pixi run -e bundle bundle-check
       - uses: actions/upload-artifact@v4
         with:
           name: FIMTrack-${{ matrix.name }}

@@ -29,6 +29,7 @@ pefile = "*"
 
 [feature.bundle.tasks]
 bundle = "python packaging/bundle.py"
+bundle-check = "python packaging/check_bundle.py"
 
 # `pixi run test` clicks through the whole GUI without opening a window
 [feature.test.dependencies]
