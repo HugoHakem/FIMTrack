@@ -143,9 +143,12 @@ def linux():
         for name in run("patchelf", "--print-needed", binary).split():
             if LINUX_SYSTEM.match(name):
                 continue
-            if not (ENV / "lib" / name).exists():
+            found = ENV / "lib" / name
+            if not found.exists():  # some are in a folder of their own, e.g. lib/pulseaudio
+                found = next((ENV / "lib").glob(f"*/{name}"), None)
+            if not found:
                 sys.exit(f"{binary} needs {name}, which is not in the environment")
-            yield name, ENV / "lib" / name
+            yield name, found
 
     names, libs = collect([(ENV / "bin/FIMTrack", exe)] + plugins, folder / "lib", deps)
     for f in [exe, *(p for _, p in plugins), *libs]:
