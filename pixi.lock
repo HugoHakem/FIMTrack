@@ -3479,7 +3479,7 @@ packages:
   - libopencv >=5.1.0,<5.1.1.0a0
   license: GPL-3.0-or-later
   input:
-    hash: 9444fa2760845e5ffa5d3fd7576d82cc307dff6368f543ebd1e89f6c20aaaef5
+    hash: 6df414b33f11956b347f0071b988d10e0f99155e01699c1c2781b4d4e045ba91
     globs:
     - recipe.yaml
     - variants.yaml
@@ -3495,7 +3495,7 @@ packages:
   - libopencv >=5.1.0,<5.1.1.0a0
   license: GPL-3.0-or-later
   input:
-    hash: 9444fa2760845e5ffa5d3fd7576d82cc307dff6368f543ebd1e89f6c20aaaef5
+    hash: 6df414b33f11956b347f0071b988d10e0f99155e01699c1c2781b4d4e045ba91
     globs:
     - recipe.yaml
     - variants.yaml
@@ -3512,7 +3512,7 @@ packages:
   - libopencv >=5.1.0,<5.1.1.0a0
   license: GPL-3.0-or-later
   input:
-    hash: 9444fa2760845e5ffa5d3fd7576d82cc307dff6368f543ebd1e89f6c20aaaef5
+    hash: 6df414b33f11956b347f0071b988d10e0f99155e01699c1c2781b4d4e045ba91
     globs:
     - recipe.yaml
     - variants.yaml
@@ -3529,7 +3529,7 @@ packages:
   - libopencv >=5.1.0,<5.1.1.0a0
   license: GPL-3.0-or-later
   input:
-    hash: 9444fa2760845e5ffa5d3fd7576d82cc307dff6368f543ebd1e89f6c20aaaef5
+    hash: 6df414b33f11956b347f0071b988d10e0f99155e01699c1c2781b4d4e045ba91
     globs:
     - recipe.yaml
     - variants.yaml

@@ -17,7 +17,7 @@ build:
       then: |
         copy /Y "%SRC_DIR%\qcustomplot\qcustomplot.h" "%SRC_DIR%\src\Utility\"
         copy /Y "%SRC_DIR%\qcustomplot\qcustomplot.cpp" "%SRC_DIR%\src\Utility\"
-        cmake -S "%SRC_DIR%\src" -B build -GNinja ^
+        cmake -S "%SRC_DIR%\src" -B build -GNinja -Wno-unused-cli ^
           -DCMAKE_BUILD_TYPE=Release ^
           -DCMAKE_INSTALL_PREFIX="%LIBRARY_PREFIX%" ^
           -DCMAKE_PREFIX_PATH="%LIBRARY_PREFIX%"
@@ -35,7 +35,8 @@ build:
           export MACOSX_DEPLOYMENT_TARGET=12.0
           MACOS_TARGET="-DCMAKE_OSX_DEPLOYMENT_TARGET=12.0"
         fi
-        cmake -S "$SRC_DIR/src" -B build -GNinja \
+        # conda-forge passes settings for C tools too; FIMTrack is C++ only
+        cmake -S "$SRC_DIR/src" -B build -GNinja -Wno-unused-cli \
           ${CMAKE_ARGS:-} $MACOS_TARGET \
           -DCMAKE_BUILD_TYPE=Release \
           -DCMAKE_INSTALL_PREFIX="$PREFIX" \
