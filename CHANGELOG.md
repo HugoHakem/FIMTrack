@@ -6,6 +6,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com).
 ## [2.2.0] - 2026-12-20
 
 ### Added
+
 - Installation with [pixi](https://pixi.sh) on macOS, Linux and Windows.
 - Stand-alone app that needs no installation of Qt, OpenCV or pixi: `pixi run bundle` creates a
   disk image (macOS), a folder to extract (Linux) or a zip file (Windows).
@@ -25,6 +26,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com).
   earlier versions, and for time steps copied in the Results Viewer until the larva is edited there.
 
 ### Changed
+
 - *Results Viewer, "Load Results":* select only the output file (`.yml`). The images are found with the list in that
   file, also if the folder was moved together with its results. Before, all images had to be selected by hand first.
 - Builds with CMake, Qt 6 (or 5.15) and OpenCV 4 or 5. QCustomPlot 2.1 is downloaded automatically.
@@ -38,6 +40,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com).
 ### Fixed
 
 **These affected results.** Data from FIMTrack 2.1 may be worth checking if it applies to you:
+
 - *Results Viewer, "Unite":* velocity and acceleration were recalculated for the wrong larva
   (or FIMTrack crashed) whenever a larva's number differed from its position in the list,
   for example after deleting another larva.
@@ -51,6 +54,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com).
 - The acceleration of the last frame of a track was random, so repeated runs differed slightly.
 
 **Crashes and other problems:**
+
 - Windows: images in folders with accents or other special characters could not be opened.
 - Crash when no larva was detected, or when tracking was stopped before the first detection.
 - Crash when clicking *Preview* without a loaded image; wrong path when a job or the first column
@@ -62,6 +66,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com).
   asks whether to load the whole sequence if only a part of it was selected.
 
 ### Known limitations
+
 - For image sequences, set the FPS in the preferences (default 10) to that of your recording. Check it
   also before opening results in the Results Viewer, even if they come from a video: velocity, go phase
   and movement direction are calculated over one second, with the FPS that is set at that moment.
