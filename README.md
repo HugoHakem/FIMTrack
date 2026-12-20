@@ -1,3 +1,17 @@
+# FIMTrack
+
+## Why this fork?
+The [original FIMTrack](https://github.com/i-git/FIMTrack) (version 2.1) was last updated in 2017 and has become hard to
+install on current systems. This fork keeps it usable:
+
+- **Easy to install:** apps for macOS, Linux and Windows, with nothing else to install.
+- **Up to date:** works with current versions of Qt and OpenCV, and is tested automatically on all three systems.
+- **Less manual work:** opens videos directly, and can track many recordings without a window.
+- **Corrected errors**, some of which affected results: see the [changelog](CHANGELOG.md).
+
+FIMTrack was created by Benjamin Risse, Dimitri Berh and [colleagues](CREDITS.txt) at the University of Münster. If you use
+it, please cite their publications below. This fork is independent of them: please report problems with it here, not to the original authors.
+
 ## What is this repository for?
 
 FIMTrack is a larval tracking program to acquire locomotion trajectories
