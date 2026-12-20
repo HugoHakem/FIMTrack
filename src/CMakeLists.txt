@@ -14,6 +14,11 @@ set(CMAKE_AUTOMOC ON)
 set(CMAKE_AUTOUIC ON)
 set(CMAKE_AUTORCC ON)
 
+if(MSVC)
+    add_compile_definitions(_USE_MATH_DEFINES NOMINMAX) # M_PI; no min/max macros
+    add_compile_options(/utf-8)
+endif()
+
 # --- Dependencies ---
 find_package(Qt5 REQUIRED COMPONENTS Core Gui Widgets PrintSupport)
 find_package(OpenCV REQUIRED)
