@@ -49,7 +49,7 @@ if(NOT EXISTS "${QCUSTOMPLOT_DIR}/qcustomplot.cpp")
 endif()
 
 # warnings about code that is not ours
-set_source_files_properties(${QCUSTOMPLOT_SOURCES} PROPERTIES COMPILE_OPTIONS "$<IF:$<CXX_COMPILER_ID:MSVC>,/w,-w>")
+set_source_files_properties("${QCUSTOMPLOT_DIR}/qcustomplot.cpp" PROPERTIES COMPILE_OPTIONS "$<IF:$<CXX_COMPILER_ID:MSVC>,/w,-w>")
 
 # --- Sources ---
 file(GLOB_RECURSE SOURCES CONFIGURE_DEPENDS
