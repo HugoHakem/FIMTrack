@@ -465,72 +465,88 @@ void ResultsViewer::loadAllResults()
 {
     resetView();
     
-    if(loadImageFiles()) 
+    if(loadYmlFile() && loadImageFiles())
     {
         mNumberOfImages = mFileNames.size();
         
-        if(loadYmlFile())
-        {
-            mScene->loadROIContainer(mYmlFileName);
-            mScene->loadLandmarkContainer(mYmlFileName);
-            initUndistorer();
-            setupBaseGUIElements();
-            setupLarvaeTabs();
-            
-            showImage(0);
-            showTable(0);
-            
-            emit sendMaximumNumberOfTimePoints(mImgPaths.size());
-        }
+        mScene->loadROIContainer(mYmlFileName);
+        mScene->loadLandmarkContainer(mYmlFileName);
+        initUndistorer();
+        setupBaseGUIElements();
+        setupLarvaeTabs();
+        
+        showImage(0);
+        showTable(0);
+        
+        emit sendMaximumNumberOfTimePoints(mImgPaths.size());
     }
-}
-
-bool ResultsViewer::loadImageFiles()
-{
-    // 1. Load image files...
-    mFileNames.clear();
-    mYmlFileName.clear();
-    mUseUndist = false;
-    mImgPaths.clear();
-    mScene->clearScene();
-    
-    mUndistFileName.clear();
-    
-    mFileNames = QFileDialog::getOpenFileNames(this, tr("Open Image Files"), "", QString::fromStdString(StringConstats::fileFormats));
-    // same natural ordering as MainGUI::on_btnLoad_clicked, so images match the tracks
-    NaturalSort::sort(mFileNames);
-    
-    return !mFileNames.isEmpty();
 }
 
 bool ResultsViewer::loadYmlFile()
 {
-    mYmlFileName = QFileDialog::getOpenFileName(this, tr("Open Output File"), "", tr("YML File (*.yml)"));
+    mFileNames.clear();
+    mUseUndist = false;
+    mImgPaths.clear();
+    mScene->clearScene();
+    mUndistFileName.clear();
     
-    if (!mYmlFileName.isEmpty())
-    {
-        mLarvaeContainer.readLarvae(mYmlFileName,
-                                          mImgPaths,
-                                          mUseUndist);
-        
-        if(mFileNames.size() != mImgPaths.size())
-        {
-            QMessageBox messageBox;
-            messageBox.critical(0,"Error", "Number of loaded images do not fit with output file!");
-            messageBox.setFixedSize(500,200);
-            messageBox.show();
-            mLarvaeContainer.removeAllLarvae();
-            return false;
-        }
-        else
-        {
-            return true;
-        }
-    }
-    else 
+    mYmlFileName = QFileDialog::getOpenFileName(this, tr("Open Output File"), "", tr("YML File (*.yml)"));
+    if (mYmlFileName.isEmpty())
     {
         return false;
     }
+    mLarvaeContainer.readLarvae(mYmlFileName, mImgPaths, mUseUndist);
+    return true;
+}
+
+QStringList ResultsViewer::findImages() const
+{
+    // The output file lists the images in the order of the tracks. They may have been moved since,
+    // also from another system: then look next to the output file, and in the folder above it.
+    QDir const folder = QFileInfo(mYmlFileName).absoluteDir();
+    QStringList original, beside, above;
+    for (std::string const& path : mImgPaths)
+    {
+        QString const file = QString::fromUtf8(path.c_str());
+        QString const name = file.section(QRegularExpression("[/\\\\]"), -1);
+        original << file;
+        beside   << folder.filePath(name);
+        above    << QDir::cleanPath(folder.filePath("../" + name));
+    }
+    for (QStringList const& files : {original, above, beside})
+    {
+        if (!files.isEmpty() && std::all_of(files.begin(), files.end(), [](QString const& f) { return QFileInfo(f).isFile(); }))
+        {
+            return files;
+        }
+    }
+    return QStringList();
+}
+
+bool ResultsViewer::loadImageFiles()
+{
+    mFileNames = findImages();
+    if (mFileNames.isEmpty())
+    {
+        QMessageBox::information(this, tr("Images not found"),
+                                 tr("The images of these results are not where they were during tracking. Please select all of them."));
+        mFileNames = QFileDialog::getOpenFileNames(this, tr("Open Image Files"), "", QString::fromStdString(StringConstats::fileFormats));
+        // same natural ordering as MainGUI::on_btnLoad_clicked, so images match the tracks
+        NaturalSort::sort(mFileNames);
+    }
+    
+    bool const complete = !mFileNames.isEmpty() && mFileNames.size() == static_cast<int>(mImgPaths.size());
+    if (!complete)
+    {
+        if (!mFileNames.isEmpty())
+        {
+            QMessageBox::critical(this, tr("Error"), tr("The number of images (%1) does not fit the output file (%2).")
+                                                     .arg(mFileNames.size()).arg(mImgPaths.size()));
+        }
+        mFileNames.clear();
+        mLarvaeContainer.removeAllLarvae();
+    }
+    return complete;
 }
 
 void ResultsViewer::initUndistorer()

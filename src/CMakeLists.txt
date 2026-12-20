@@ -75,6 +75,7 @@ file(GLOB_RECURSE HEADERS CONFIGURE_DEPENDS
 )
 
 # --- Executable ---
+add_compile_definitions(FIMTRACK_VERSION="${PROJECT_VERSION}")
 add_executable(FIMTrack
     ${SOURCES}
     ${HEADERS}
@@ -82,7 +83,6 @@ add_executable(FIMTrack
     GUI/Icons.qrc
     GUI/AppIcon.qrc
 )
-target_compile_definitions(FIMTrack PRIVATE FIMTRACK_VERSION="${PROJECT_VERSION}")
 if(WIN32)
     # icon of the .exe file, and no console window behind the GUI
     enable_language(RC)

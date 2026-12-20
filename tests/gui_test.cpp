@@ -138,7 +138,7 @@ class GuiTest : public QObject
     }
     void load(ResultsViewer& v)
     {
-        _files = {_images, {_yml}};
+        _files = {{_yml}};
         click(&v, "pushButton_loadAllResults");
         QVERIFY(_files.isEmpty());
     }
@@ -150,6 +150,26 @@ class GuiTest : public QObject
         click(&v, "pushButton_SaveResults");
         if (yml) *yml = base + ".yml";
         return readTable(base + ".csv");
+    }
+    
+    // results in another folder than during tracking, with the image paths of a Windows computer
+    QString movedResults(QString const& folder, bool withImages)
+    {
+        QDir(_dir.path()).mkpath(folder + "/output");
+        QString const base = _dir.filePath(folder);
+        QFile in(_yml), out(base + "/output/moved.yml");
+        if (!in.open(QIODevice::ReadOnly) || !out.open(QIODevice::WriteOnly)) qFatal("cannot copy the results");
+        QByteArray text = in.readAll();
+        for (QString const& image : _images)
+        {
+            QString const name = QFileInfo(image).fileName();
+            QByteArray const before = text;
+            text.replace(image.toUtf8(), "C:\\\\data\\\\" + name.toUtf8());
+            if (text == before) qFatal("image not listed in the results");
+            if (withImages) QFile::copy(image, base + "/" + name);
+        }
+        out.write(text);
+        return out.fileName();
     }
     
 private slots:
@@ -371,7 +391,7 @@ private slots:
         }
         old.close();
         ResultsViewer w;
-        _files = {_images, {old.fileName()}};
+        _files = {{old.fileName()}};
         click(&w, "pushButton_loadAllResults");
         Table const before = save(w);
         QCOMPARE(before.keys(), t.keys());
@@ -525,12 +545,29 @@ private slots:
         QVERIFY(qGray(shown.pixel(60 + 5 * 2, 150)) < 50);
     }
     
+    void movedImages()
+    {
+        _messages.clear();
+        ResultsViewer v;
+        _files = {{movedResults("moved", true)}};
+        click(&v, "pushButton_loadAllResults");
+        QVERIFY(_messages.isEmpty());
+        QCOMPARE(find<QLabel>(&v, "label_imagePath")->text(), QFileInfo(_dir.filePath("moved")).filePath());
+        QCOMPARE(find<QTabWidget>(&v, "larvaTabWidget")->count(), 5);
+        
+        ResultsViewer w;                                        // not found: the user selects them
+        _files = {{movedResults("lost", false)}, _images};
+        click(&w, "pushButton_loadAllResults");
+        QVERIFY(_messages.join(' ').contains("select all of them"));
+        QCOMPARE(find<QTabWidget>(&w, "larvaTabWidget")->count(), 5);
+    }
+    
     void wrongNumberOfImages()
     {
         ResultsViewer v;
-        _files = {_images.mid(0, 10), {_yml}};
+        _files = {{movedResults("lost", false)}, _images.mid(0, 10)};
         click(&v, "pushButton_loadAllResults");
-        QTRY_VERIFY(_messages.join(' ').contains("do not fit"));
+        QTRY_VERIFY(_messages.join(' ').contains("does not fit"));
         QCOMPARE(find<QTabWidget>(&v, "larvaTabWidget")->count(), 0);
     }
     
@@ -679,7 +716,7 @@ private slots:
         Table const first = save(v, "first", &yml);
         QVERIFY(QFile::exists(_dir.filePath("first.tif")));
         ResultsViewer w;
-        _files = {_images, {yml}};
+        _files = {{yml}};
         click(&w, "pushButton_loadAllResults");
         Table const second = save(w, "second");
         QCOMPARE(second.keys(), first.keys());
@@ -704,8 +741,8 @@ private slots:
         out.write(text);
         out.close();
         ResultsViewer v;
-        _files = {_images, {out.fileName()}, {"cancelled"}};
-        _files[2].clear();                                      // cancel the calibration dialog
+        _files = {{out.fileName()}, {"cancelled"}};
+        _files[1].clear();                                      // cancel the calibration dialog
         click(&v, "pushButton_loadAllResults");
         QVERIFY2(_files.isEmpty(), "results recorded with a calibration must ask for the calibration file");
     }

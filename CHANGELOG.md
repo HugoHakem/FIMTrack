@@ -25,6 +25,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com).
   earlier versions, and for time steps copied in the Results Viewer until the larva is edited there.
 
 ### Changed
+- *Results Viewer, "Load Results":* select only the output file (`.yml`). The images are found with the list in that
+  file, also if the folder was moved together with its results. Before, all images had to be selected by hand first.
 - Builds with CMake, Qt 6 (or 5.15) and OpenCV 4 or 5. QCustomPlot 2.1 is downloaded automatically.
 - *Preview* marks the larvae that tracking will detect. It used to ignore the background and the regions
   of interest, so motionless larvae or the edge of the plate looked detected although tracking ignores
@@ -55,6 +57,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com).
 - A late click on *Stop* also stopped the next tracking run.
 - The frame rate (FPS) could not be changed after loading a camera calibration.
 - Cancelling *Load Camera Setting* discarded the current calibration.
+- macOS: Cmd+A did not select all images in the file windows.
 
 ### Known limitations
 - For image sequences, set the FPS in the preferences (default 10) to that of your recording. Check it

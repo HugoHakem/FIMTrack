@@ -49,6 +49,17 @@ MainGUI::MainGUI(QWidget *parent) :
     try
     {
         ui->setupUi(this);
+        this->setWindowTitle("FIMTrack " FIMTRACK_VERSION);
+#ifdef Q_OS_MACOS
+        // macOS only supports Cmd+A in its file dialogs if the menu bar has this item
+        QAction* selectAll = new QAction(tr("Select All"), this);
+        selectAll->setShortcut(QKeySequence::SelectAll);
+        connect(selectAll, &QAction::triggered, []() {
+            if (QWidget* w = QApplication::focusWidget()) QMetaObject::invokeMethod(w, "selectAll");
+        });
+        ui->menuEdit->addSeparator();
+        ui->menuEdit->addAction(selectAll);
+#endif
         this->_scene = this->ui->graphicsView->getScene();
         this->ui->labelCameraParameter->setStyleSheet("QLabel {color : red; }");
         this->ui->labelCameraParameter->setText("No Cameraparameter");
