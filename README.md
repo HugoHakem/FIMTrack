@@ -38,7 +38,8 @@ be installed.
   developer certificate, so macOS blocks it the first time: open *System Settings > Privacy &
   Security* and click *Open Anyway*.
 - **Linux** (`.tar.gz`): extract it and start `FIMTrack` in the extracted folder. Tested on
-  Ubuntu 22.04. Needs a graphics driver (`libGL`), which every desktop installation has.
+  Ubuntu 22.04. Needs the graphics libraries of a
+  desktop installation. On a server, install them first: `sudo apt install libegl1 libgl1`.
 - **Windows** (`.zip`): extract it and start `FIMTrack.exe`. Windows may warn
   that the publisher is unknown: click *More info > Run anyway*.
 
@@ -84,4 +85,16 @@ open an issue if you would use it.
   train on labelled images. The [LUMAIS version of FIMTrack](https://github.com/LUMAIS/FIMTrack) (2021) can
   use DeepLabCut tracks to set its thresholds and larva numbers.
 
-Changes are listed in [CHANGELOG.md](CHANGELOG.md).
+## Possible additions
+None of these is planned. They were left out to keep FIMTrack simple, and could be added if people need
+them: please open an issue if you do, or if you would like to contribute one.
+
+- **Connection to another tracker**, see above.
+- **Automatic thresholds and larva numbers from DeepLabCut tracks**, as in the
+  [LUMAIS version](https://github.com/LUMAIS/FIMTrack). Needs a trained DeepLabCut model.
+- **Total brightness of each larva** as an additional measure, also from the LUMAIS version.
+- **Warning about missing images** in an image sequence. Videos are already checked.
+- **Installation from conda-forge**, without downloading the source code.
+- **Signed apps**, which macOS and Windows open without a warning. Needs paid developer certificates.
+
+Changes and known limitations are listed in [CHANGELOG.md](CHANGELOG.md).

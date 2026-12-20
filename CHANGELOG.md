@@ -47,8 +47,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com).
 - Cancelling *Load Camera Setting* discarded the current calibration.
 
 ### Known limitations
-- Set the FPS in the preferences (default 10) to that of your recording, also before opening results
-  in the Results Viewer: velocity, go phase and movement direction are calculated over one second.
+- For image sequences, set the FPS in the preferences (default 10) to that of your recording. Check it
+  also before opening results in the Results Viewer, even if they come from a video: velocity, go phase
+  and movement direction are calculated over one second, with the FPS that is set at that moment.
 - The *go phase* uses a speed threshold derived from "Max Larvae Area", so compare it only between
   recordings tracked with the same settings.
-- FIMTrack does not warn about missing images in a sequence.
+- FIMTrack does not warn about missing images in a sequence (for videos it does).

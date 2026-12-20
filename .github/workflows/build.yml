@@ -32,6 +32,9 @@ jobs:
         run: pixi run -e test test
       - name: Make the app
         run: pixi run -e bundle bundle
+      - name: Install the graphics libraries every Linux desktop has
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libegl1 libgl1
       - name: Start the app without pixi and track images
         run: pixi run -e bundle bundle-check
       - uses: actions/upload-artifact@v4
