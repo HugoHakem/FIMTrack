@@ -3,6 +3,12 @@
 Changes of this fork compared with [FIMTrack 2.1](https://github.com/i-git/FIMTrack).
 The format follows [Keep a Changelog](https://keepachangelog.com).
 
+## [Unreleased]
+
+### Fixed
+
+- Builds with OpenCV 5.0, which has the contour functions in a module of its own.
+
 ## [2.2.0] - 2026-12-20
 
 ### Added

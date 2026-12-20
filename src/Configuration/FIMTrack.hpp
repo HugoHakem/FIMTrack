@@ -39,6 +39,10 @@
 #endif
 
 #include <opencv2/opencv.hpp>
+// OpenCV 5.0 moved the contour functions (boundingRect, arcLength, ...) to the geometry module
+#if __has_include(<opencv2/geometry.hpp>)
+#include <opencv2/geometry.hpp>
+#endif
 #include <QDebug>
 
 #include "Control/QtOpencvCore.hpp"

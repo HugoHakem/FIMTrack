@@ -29,6 +29,10 @@ set(FIMTRACK_OPENCV_LIBS opencv_core opencv_imgproc opencv_imgcodecs opencv_vide
 if(OpenCV_VERSION_MAJOR LESS 5)
     list(APPEND FIMTRACK_OPENCV_LIBS opencv_calib3d)
 endif()
+# OpenCV 5.0 has the contour functions in a geometry library of their own
+if(TARGET opencv_geometry)
+    list(APPEND FIMTRACK_OPENCV_LIBS opencv_geometry)
+endif()
 message(STATUS "OpenCV ${OpenCV_VERSION}: linking ${FIMTRACK_OPENCV_LIBS}")
 
 # QCustomPlot 2.1.1: use the copy in src/Utility/ if there is one, otherwise download it
