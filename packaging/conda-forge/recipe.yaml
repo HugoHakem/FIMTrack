@@ -59,6 +59,8 @@ tests:
   - script:
       env:
         QT_QPA_PLATFORM: offscreen
+        # on Windows FIMTrack has no console, and Qt would show the help in a message box
+        QT_COMMAND_LINE_PARSER_NO_GUI_MESSAGE_BOXES: "1"
       content:
         - FIMTrack --help
 
