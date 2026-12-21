@@ -1,5 +1,11 @@
 # FIMTrack
 
+[![build](https://github.com/HugoHakem/FIMTrack/actions/workflows/build.yml/badge.svg?branch=master)](https://github.com/HugoHakem/FIMTrack/actions/workflows/build.yml)
+[![release](https://img.shields.io/github/v/release/HugoHakem/FIMTrack)](https://github.com/HugoHakem/FIMTrack/releases/latest)
+[![platform](https://img.shields.io/badge/platform-macOS%20%7C%20Linux%20%7C%20Windows-lightgrey)](#installing-fimtrack)
+[![conda](https://img.shields.io/badge/conda-prefix.dev%2Fhugohakem-orange)](https://prefix.dev/channels/@hugohakem/hugohakem)
+[![license](https://img.shields.io/badge/license-GPL--3.0--or--later-blue)](LICENSE.txt)
+
 ## Why this fork?
 
 The [original FIMTrack](https://github.com/i-git/FIMTrack) (version 2.1) was last updated in 2017 and has become hard to
@@ -88,6 +94,11 @@ when you are done: opening the video again recreates it.
 the images, for example to process many recordings with a script. `FIMTrack --help` lists the options.
 
         pixi run FIMTrack --track my_images --gray 40 --min-area 200 --max-area 500 --fps 10
+
+**On Windows,** FIMTrack is a window program, so a terminal neither waits for it nor shows what it writes. Started by
+another program, such as a Python script with `subprocess`, it works as on macOS and Linux: that is how it is tested.
+Typed by hand in PowerShell, sending its output on, as in `FIMTrack.exe --track my_images | Out-Host`, should make
+PowerShell wait and show it, but this has not been tried yet.
 
 ## Developing
 
