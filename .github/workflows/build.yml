@@ -6,9 +6,11 @@ name: build
 
 on:
   push:
-    branches: [master, "feat/**"]
-    tags: ["v*"]
+    branches: [master]
+    tags: ["v*"]   # always built: GitHub ignores paths-ignore for tags
+    paths-ignore: ["**.md"]
   pull_request:
+    paths-ignore: ["**.md"]
   workflow_dispatch:
     inputs:
       tag:
