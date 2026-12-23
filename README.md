@@ -1,6 +1,6 @@
 # FIMTrack
 
-[![build](https://github.com/HugoHakem/FIMTrack/actions/workflows/build.yml/badge.svg?branch=master)](https://github.com/HugoHakem/FIMTrack/actions/workflows/build.yml)
+[![build of 2.2.0](https://github.com/HugoHakem/FIMTrack/actions/workflows/build.yml/badge.svg?branch=v2.2.0)](https://github.com/HugoHakem/FIMTrack/actions/workflows/build.yml?query=branch%3Av2.2.0)
 [![release](https://img.shields.io/github/v/release/HugoHakem/FIMTrack)](https://github.com/HugoHakem/FIMTrack/releases/latest)
 [![platform](https://img.shields.io/badge/platform-macOS%20%7C%20Linux%20%7C%20Windows-lightgrey)](#installing-fimtrack)
 [![conda](https://img.shields.io/badge/conda-prefix.dev%2Fhugohakem-orange)](https://prefix.dev/channels/@hugohakem/hugohakem)
